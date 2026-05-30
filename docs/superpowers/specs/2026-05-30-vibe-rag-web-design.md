@@ -8,6 +8,8 @@ Vibe RAG Web is a deploy-ready web application for indexing source-code projects
 
 The product starts as a web app rather than a VS Code extension. It must still be embeddable later in a VS Code Webview, Code - OSS fork, Electron shell, Tauri shell, or iframe-based editor panel.
 
+Detailed service boundaries and PlantUML diagrams are defined in `2026-05-30-vibe-rag-service-architecture.md`.
+
 ## Goals
 
 - Let a user import a project from a zip archive or Git URL.
@@ -108,12 +110,14 @@ The user can ask natural-language questions about the indexed project. The backe
 The MVP uses TypeScript across the stack:
 
 - frontend: React with Vite;
-- backend API: Fastify on Node.js;
-- background work: an in-process worker queue for MVP, with boundaries that allow moving workers into a separate process later;
+- public API gateway / BFF: Fastify on Node.js;
+- internal services: Fastify on Node.js;
+- background work: Redis/BullMQ job queue with separate worker services;
+- metadata and job state: Postgres;
 - vector database: Qdrant through the official JavaScript/TypeScript client;
-- local deployment: Docker Compose for the app and Qdrant.
+- local deployment: Docker Compose for the frontend, API gateway, internal services, Postgres, Redis, Qdrant, and local storage volumes.
 
-This keeps the first implementation simple while preserving a clear deployment path.
+This keeps the stack consistent while using service boundaries from the start.
 
 ### Frontend
 
@@ -130,7 +134,7 @@ The UI must be embeddable. Avoid browser APIs or layout assumptions that would p
 
 ### Backend API
 
-The backend owns project import, indexing orchestration, report generation, and RAG access.
+The public backend is an API Gateway / BFF. It owns browser-facing HTTP contracts and delegates project import, indexing orchestration, report generation, and RAG access to internal services.
 
 Required MVP endpoints:
 
@@ -145,9 +149,9 @@ Required MVP endpoints:
 - `GET /api/projects/:projectId/chunks/:chunkId`
 - `GET /api/health`
 
-### Worker
+### Services And Workers
 
-The worker performs slow and retryable work:
+Slow and retryable work runs in separate services connected through a Redis/BullMQ queue:
 
 - unpack zip archives;
 - clone Git repositories;
@@ -159,7 +163,18 @@ The worker performs slow and retryable work:
 - upsert points into Qdrant;
 - generate report artifacts.
 
-The worker must persist progress so indexing can resume after restart.
+Workers must persist progress in Postgres so indexing can resume after restart.
+
+The required service boundaries are:
+
+- Import Service;
+- Indexing Orchestrator;
+- Indexer Service;
+- Embedding Service;
+- Retrieval Service;
+- Report Service.
+
+See `2026-05-30-vibe-rag-service-architecture.md` for service diagrams and flows.
 
 ### Qdrant
 
@@ -378,8 +393,13 @@ Manual verification should use at least one small open-source project. The user 
 
 The local deployment should use Docker Compose for:
 
-- web/backend app;
-- Qdrant.
+- frontend;
+- API gateway;
+- internal services;
+- Postgres;
+- Redis;
+- Qdrant;
+- local storage volumes.
 
 The same service boundaries should support later hosted deployment on a VPS or container platform.
 
