@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.vibe-rag/
+storage/
+coverage/
+npm-debug.log*

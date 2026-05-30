@@ -1,0 +1,83 @@
+x-app-service: &app-service
+  build:
+    context: .
+  env_file:
+    - .env.example
+  depends_on:
+    - postgres
+    - redis
+    - qdrant
+  volumes:
+    - vibe_storage:/data/storage
+
+services:
+  api-gateway:
+    <<: *app-service
+    command: npm start -- api-gateway
+    ports:
+      - "4000:4000"
+
+  import-service:
+    <<: *app-service
+    command: npm start -- import-service
+    ports:
+      - "4010:4010"
+
+  orchestrator-service:
+    <<: *app-service
+    command: npm start -- orchestrator-service
+    ports:
+      - "4020:4020"
+
+  indexer-service:
+    <<: *app-service
+    command: npm start -- indexer-service
+    ports:
+      - "4030:4030"
+
+  embedding-service:
+    <<: *app-service
+    command: npm start -- embedding-service
+    ports:
+      - "4040:4040"
+
+  retrieval-service:
+    <<: *app-service
+    command: npm start -- retrieval-service
+    ports:
+      - "4050:4050"
+
+  report-service:
+    <<: *app-service
+    command: npm start -- report-service
+    ports:
+      - "4060:4060"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vibe_rag
+      POSTGRES_USER: vibe_rag
+      POSTGRES_PASSWORD: vibe_rag
+    ports:
+      - "5432:5432"
+    volumes:
+      - vibe_postgres:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - vibe_qdrant:/qdrant/storage
+
+volumes:
+  vibe_postgres:
+  vibe_qdrant:
+  vibe_storage:

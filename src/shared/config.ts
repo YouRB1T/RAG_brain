@@ -1,0 +1,95 @@
+import { defaultPorts, serviceNameToEnvPrefix, type ServiceName } from './service-names.js';
+
+export type DeploymentMode = 'local' | 'hosted';
+
+export type ServiceConfig = {
+  serviceName: ServiceName;
+  nodeEnv: string;
+  deploymentMode: DeploymentMode;
+  host: string;
+  port: number;
+  postgresUrl: string;
+  redisUrl: string;
+  qdrantUrl: string;
+  storageRoot: string;
+  glmBaseUrl: string;
+  glmEmbeddingModel: string;
+  glmEmbeddingDimensions: number;
+  glmApiKeyConfigured: boolean;
+};
+
+type Env = Record<string, string | undefined>;
+
+const defaultConfig: {
+  host: string;
+  nodeEnv: string;
+  deploymentMode: DeploymentMode;
+  postgresUrl: string;
+  redisUrl: string;
+  qdrantUrl: string;
+  storageRoot: string;
+  glmBaseUrl: string;
+  glmEmbeddingModel: string;
+  glmEmbeddingDimensions: number;
+} = {
+  host: '0.0.0.0',
+  nodeEnv: 'development',
+  deploymentMode: 'local',
+  postgresUrl: 'postgres://vibe_rag:vibe_rag@localhost:5432/vibe_rag',
+  redisUrl: 'redis://localhost:6379',
+  qdrantUrl: 'http://localhost:6333',
+  storageRoot: './storage',
+  glmBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+  glmEmbeddingModel: 'embedding-3',
+  glmEmbeddingDimensions: 512
+};
+
+export function loadServiceConfig(serviceName: ServiceName, env: Env = process.env): ServiceConfig {
+  const envPrefix = serviceNameToEnvPrefix(serviceName);
+  const portKey = `${envPrefix}_PORT`;
+
+  return {
+    serviceName,
+    nodeEnv: env.NODE_ENV ?? defaultConfig.nodeEnv,
+    deploymentMode: parseDeploymentMode(env.DEPLOYMENT_MODE),
+    host: env.HOST ?? defaultConfig.host,
+    port: parsePort(env[portKey], portKey, defaultPorts[serviceName]),
+    postgresUrl: env.POSTGRES_URL ?? defaultConfig.postgresUrl,
+    redisUrl: env.REDIS_URL ?? defaultConfig.redisUrl,
+    qdrantUrl: env.QDRANT_URL ?? defaultConfig.qdrantUrl,
+    storageRoot: env.STORAGE_ROOT ?? defaultConfig.storageRoot,
+    glmBaseUrl: env.GLM_BASE_URL ?? defaultConfig.glmBaseUrl,
+    glmEmbeddingModel: env.GLM_EMBEDDING_MODEL ?? defaultConfig.glmEmbeddingModel,
+    glmEmbeddingDimensions: parsePort(
+      env.GLM_EMBEDDING_DIMENSIONS,
+      'GLM_EMBEDDING_DIMENSIONS',
+      defaultConfig.glmEmbeddingDimensions
+    ),
+    glmApiKeyConfigured: Boolean(env.GLM_API_KEY?.trim())
+  };
+}
+
+function parseDeploymentMode(value: string | undefined): DeploymentMode {
+  if (value === undefined || value === '') {
+    return defaultConfig.deploymentMode;
+  }
+
+  if (value === 'local' || value === 'hosted') {
+    return value;
+  }
+
+  throw new Error('DEPLOYMENT_MODE must be local or hosted');
+}
+
+function parsePort(value: string | undefined, key: string, fallback: number): number {
+  if (value === undefined || value === '') {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    throw new Error(`${key} must be a valid port`);
+  }
+
+  return parsed;
+}
