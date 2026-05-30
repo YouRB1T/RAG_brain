@@ -162,6 +162,8 @@ Owns project-understanding reports.
 
 Responsibilities:
 
+- create report job records from API requests;
+- enqueue and consume report jobs through Redis/BullMQ;
 - generate `overview.md`, `architecture.md`, `entrypoints.md`, `data-flow.md`, `important-files.md`, `unknowns.md`, and `evidence.json`;
 - use only the Retrieval Service as project context;
 - cite retrieved chunks for important claims;
@@ -299,6 +301,7 @@ actor User
 participant "Frontend" as FE
 participant "API Gateway" as API
 participant "Report Service" as Report
+queue "Job Queue" as Queue
 participant "Retrieval Service" as Retrieval
 participant "GLM Chat" as GLM
 database "Postgres" as PG
@@ -306,7 +309,12 @@ collections "Object Storage" as Store
 
 User -> FE: Generate report
 FE -> API: POST /api/projects/:id/report
-API -> Report: Start report job
+API -> Report: Create report job
+Report -> PG: Save pending report job
+Report -> Queue: Enqueue report job
+Report -> API: reportJobId
+API -> FE: Report job accepted
+Queue -> Report: Run report job
 Report -> Retrieval: Retrieve overview evidence
 Report -> Retrieval: Retrieve architecture evidence
 Report -> Retrieval: Retrieve entrypoint evidence
@@ -314,6 +322,8 @@ Report -> GLM: Generate sections from retrieved evidence
 GLM -> Report: Markdown sections
 Report -> Store: Write report artifacts
 Report -> PG: Save report status and artifact paths
+FE -> API: GET /api/projects/:id/report
+API -> Report: Read report status and artifacts
 Report -> API: Report ready
 API -> FE: Render report page
 @enduml
@@ -357,6 +367,7 @@ retrieval --> qdrant
 retrieval --> storage
 report --> retrieval
 report --> postgres
+report --> redis
 report --> storage
 @enduml
 ```

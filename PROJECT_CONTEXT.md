@@ -51,6 +51,7 @@ Current service map:
 - `embedding-service`: GLM first, local provider later;
 - `retrieval-service`: hybrid RAG retrieval;
 - `report-service`: report generation through RAG evidence;
+- report generation is queued background work through Redis/BullMQ;
 - `postgres`: metadata and job state;
 - `redis`: BullMQ queue backend;
 - `qdrant`: vectors and compact payloads;
@@ -117,7 +118,8 @@ The slice should add:
 - import-service zip upload contract;
 - safe zip extraction rules;
 - project creation in Postgres;
-- job enqueue through Redis/BullMQ or an orchestrator call.
+- import-service calls orchestrator to plan indexing jobs;
+- orchestrator persists jobs in Postgres and enqueues work through Redis/BullMQ.
 
 ## Context Log
 
@@ -127,3 +129,4 @@ The slice should add:
 - Added service architecture spec with PlantUML diagrams.
 - Implemented backend service foundation.
 - Added this living project context so future work can start from current project state instead of reconstructing it from chat.
+- Reconciled specs and context so report generation is consistently described as queued background work.

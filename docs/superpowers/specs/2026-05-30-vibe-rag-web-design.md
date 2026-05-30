@@ -92,6 +92,8 @@ After enough context is indexed, the user can generate a project report. The rep
 
 The UI displays these artifacts as an HTML report page. The raw markdown and JSON files remain available in the analysis workspace.
 
+Report generation is queued background work. The public API creates a report job and returns status; the report worker generates artifacts through retrieved evidence and the UI reads the completed report.
+
 ### Ask Project
 
 The user can ask natural-language questions about the indexed project. The backend retrieves relevant chunks from Qdrant and returns:
