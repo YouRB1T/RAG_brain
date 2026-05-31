@@ -6,6 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "migrate": "tsx src/shared/database/run-migrations.ts",
+    "migrate:prod": "node dist/shared/database/run-migrations.js",
     "dev": "tsx src/cli/run-service.ts",
     "start": "node dist/cli/run-service.js"
   },

@@ -1,0 +1,55 @@
+# Vibe RAG
+
+Deploy-ready web application for indexing code projects and exposing project knowledge through RAG.
+
+## Local Docker Run
+
+Requirements:
+
+- Docker Desktop or Docker Engine running;
+- Node.js 22 only if running services outside Docker.
+
+Start the local stack:
+
+```bash
+docker compose up --build
+```
+
+This starts:
+
+- API gateway on `http://localhost:4000`;
+- import-service on `http://localhost:4010`;
+- Postgres on `localhost:5432`;
+- Redis on `localhost:6379`;
+- Qdrant on `localhost:6333`;
+- migration service that initializes Postgres before app services start.
+
+Health check:
+
+```bash
+curl http://localhost:4000/api/health
+```
+
+Create a Git import project record:
+
+```bash
+curl -X POST http://localhost:4000/api/projects/import/git \
+  -H "content-type: application/json" \
+  -d "{\"url\":\"https://github.com/example/project.git\"}"
+```
+
+Current limitation: this creates project/import records only. Actual Git clone, zip extraction, orchestrator jobs, and indexing are next slices.
+
+## Local Node Commands
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+Run database migrations against `POSTGRES_URL`:
+
+```bash
+npm run migrate
+```

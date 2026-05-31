@@ -1,6 +1,6 @@
 # Project Context
 
-Last updated: 2026-05-30
+Last updated: 2026-05-31
 
 ## Working Rule
 
@@ -70,28 +70,35 @@ Implemented:
 - Shared health payload builder.
 - Shared Fastify service app factory.
 - API gateway `/api/health`.
-- Stable `501 not_implemented` stubs for planned public MVP endpoints.
+- API gateway `POST /api/projects/import/git` delegating to import-service.
+- Stable `501 not_implemented` stubs for planned public MVP endpoints that are not implemented yet.
 - Internal service skeletons for import, orchestrator, indexer, embedding, retrieval, and report services.
+- Import-service `POST /internal/v1/import/git` creates project/import records.
+- Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Docker Compose topology for services, Postgres, Redis, Qdrant, and storage volume.
+- Docker Compose migration service initializes Postgres before app services start.
 
 Important files:
 
 - `package.json`
 - `docker-compose.yml`
 - `src/shared/config.ts`
+- `src/shared/database/migrations.ts`
+- `src/shared/database/project-repository.ts`
 - `src/shared/create-service-app.ts`
 - `src/shared/health.ts`
 - `src/services/api-gateway/app.ts`
+- `src/services/import-service/app.ts`
 - `src/services/internal-service.ts`
 
 ## Verification Snapshot
 
-Last verified after backend foundation:
+Last verified after import-service foundation:
 
-- `npm test`: passed, 5 test files, 10 tests.
+- `npm test`: passed, 8 test files, 16 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
-- Runtime smoke: `GET http://127.0.0.1:4000/api/health` returned `status: ok`.
+- Docker runtime smoke was attempted with `docker compose up --build -d postgres redis qdrant migrate api-gateway import-service`, but Docker Desktop/daemon was not running on the machine, so containers could not be started.
 
 Known note:
 
@@ -109,17 +116,16 @@ Known note:
 
 ## Next Backend Slice
 
-Recommended next step: Postgres schema and import-service foundation.
+Recommended next step: orchestrator job creation and Git snapshot ingestion.
 
 The slice should add:
 
-- database migration setup;
-- project/import/files/jobs tables;
-- import-service zip upload contract;
-- safe zip extraction rules;
-- project creation in Postgres;
-- import-service calls orchestrator to plan indexing jobs;
-- orchestrator persists jobs in Postgres and enqueues work through Redis/BullMQ.
+- orchestrator internal API for planning quick-index and deep-index jobs;
+- Redis/BullMQ queue producer wiring;
+- import-service call to orchestrator after project creation;
+- Git clone into local storage snapshot without executing hooks;
+- project status transition from `importing` to queued indexing state;
+- status endpoint backed by Postgres.
 
 ## Context Log
 
@@ -130,3 +136,12 @@ The slice should add:
 - Implemented backend service foundation.
 - Added this living project context so future work can start from current project state instead of reconstructing it from chat.
 - Reconciled specs and context so report generation is consistently described as queued background work.
+
+### 2026-05-31
+
+- Added Postgres migration runner and initial metadata schema.
+- Added ProjectRepository for project/import record creation.
+- Added import-service Git import route.
+- Wired API gateway Git import route to import-service.
+- Added Docker Compose migration service and Postgres healthcheck.
+- Added `README.md` with Docker Compose run commands.
