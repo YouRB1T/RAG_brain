@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runMigrations, type Migration, type MigrationClient } from './migrations.js';
+import { migrations, runMigrations, type Migration, type MigrationClient } from './migrations.js';
 
 class FakeMigrationClient implements MigrationClient {
   public readonly queries: Array<{ text: string; params?: unknown[] }> = [];
@@ -38,5 +38,15 @@ describe('runMigrations', () => {
       params: ['002_jobs']
     });
     expect(client.queries.map((query) => query.text)).toContain('COMMIT');
+  });
+});
+
+describe('migrations', () => {
+  it('adds Postgres chunk text storage for lexical retrieval', () => {
+    expect(
+      migrations.some(
+        (migration) => migration.id === '002_chunk_text_content' && migration.sql.includes('text_content')
+      )
+    ).toBe(true);
   });
 });

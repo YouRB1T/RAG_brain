@@ -8,6 +8,10 @@ import {
   HttpOrchestratorServiceClient,
   type OrchestratorServiceClient
 } from './orchestrator-client.js';
+import {
+  HttpRetrievalServiceClient,
+  type RetrievalServiceClient
+} from './retrieval-client.js';
 
 type RouteStub = {
   method: 'GET' | 'POST';
@@ -17,25 +21,25 @@ type RouteStub = {
 
 const routeStubs: RouteStub[] = [
   { method: 'POST', path: '/api/projects/:projectId/index', endpoint: 'POST /api/projects/:projectId/index' },
-  { method: 'POST', path: '/api/projects/:projectId/query', endpoint: 'POST /api/projects/:projectId/query' },
   { method: 'POST', path: '/api/projects/:projectId/report', endpoint: 'POST /api/projects/:projectId/report' },
-  { method: 'GET', path: '/api/projects/:projectId/report', endpoint: 'GET /api/projects/:projectId/report' },
-  { method: 'GET', path: '/api/projects/:projectId/files', endpoint: 'GET /api/projects/:projectId/files' },
-  {
-    method: 'GET',
-    path: '/api/projects/:projectId/chunks/:chunkId',
-    endpoint: 'GET /api/projects/:projectId/chunks/:chunkId'
-  }
+  { method: 'GET', path: '/api/projects/:projectId/report', endpoint: 'GET /api/projects/:projectId/report' }
 ];
 
 export type CreateApiGatewayAppOptions = {
   env?: NodeJS.ProcessEnv;
   importClient?: ImportServiceClient;
   orchestratorClient?: OrchestratorServiceClient;
+  retrievalClient?: RetrievalServiceClient;
 };
 
 const gitImportBodySchema = z.object({
   url: z.string().url()
+});
+const projectParamsSchema = z.object({ projectId: z.string().min(1) });
+const chunkParamsSchema = projectParamsSchema.extend({ chunkId: z.string().min(1) });
+const projectQueryBodySchema = z.object({
+  query: z.string().trim().min(1),
+  limit: z.number().int().min(1).max(50).optional()
 });
 
 export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): FastifyInstance {
@@ -50,6 +54,8 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
   const importClient = options.importClient ?? new HttpImportServiceClient(config.importServiceUrl);
   const orchestratorClient =
     options.orchestratorClient ?? new HttpOrchestratorServiceClient(config.orchestratorServiceUrl);
+  const retrievalClient =
+    options.retrievalClient ?? new HttpRetrievalServiceClient(config.retrievalServiceUrl);
 
   app.get('/api/health', async () => buildHealthPayload(config));
 
@@ -90,6 +96,41 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     }
 
     return status;
+  });
+
+  app.get('/api/projects/:projectId/files', async (request) => {
+    const params = projectParamsSchema.parse(request.params);
+    return retrievalClient.listProjectFiles(params.projectId);
+  });
+
+  app.get('/api/projects/:projectId/chunks/:chunkId', async (request, reply) => {
+    const params = chunkParamsSchema.parse(request.params);
+    const chunk = await retrievalClient.getChunk(params);
+    if (!chunk) {
+      return reply.status(404).send({
+        error: 'not_found',
+        chunkId: params.chunkId
+      });
+    }
+
+    return chunk;
+  });
+
+  app.post('/api/projects/:projectId/query', async (request, reply) => {
+    const params = projectParamsSchema.parse(request.params);
+    const parsed = projectQueryBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: 'invalid_request',
+        message: 'query is required'
+      });
+    }
+
+    return retrievalClient.queryProject({
+      projectId: params.projectId,
+      query: parsed.data.query,
+      limit: parsed.data.limit
+    });
   });
 
   for (const route of routeStubs) {

@@ -247,14 +247,15 @@ API -> Import: Import project
 Import -> Store: Store source snapshot
 Import -> PG: Create project and import records
 Import -> Orch: Request indexing
-Orch -> PG: Create quick and deep index jobs
-Orch -> Queue: Enqueue indexing jobs
+Orch -> PG: Create quick job queued and deep job waiting
+Orch -> Queue: Enqueue quick-index job
 API -> FE: projectId
 
 Queue -> Indexer: Run quick index
 Indexer -> Store: Read project snapshot
 Indexer -> PG: Save files, signatures, quick metadata
-Indexer -> Queue: Enqueue deep chunks
+Indexer -> PG: Mark deep-index job queued
+Indexer -> Queue: Enqueue deep-index job
 
 Queue -> Indexer: Run deep index batch
 Indexer -> Store: Read file contents

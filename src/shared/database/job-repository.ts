@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 export type JobType = 'quick-index' | 'deep-index' | 'report';
-export type JobStatus = 'queued' | 'running' | 'completed' | 'failed';
+export type JobStatus = 'waiting' | 'queued' | 'running' | 'completed' | 'failed';
 
 export type JobRecord = {
   id: string;
@@ -48,12 +48,14 @@ export class JobRepository {
       {
         id: `job_${idPart}_quick`,
         type: 'quick-index' as const,
-        payload: input
+        payload: input,
+        status: 'queued' as const
       },
       {
         id: `job_${idPart}_deep`,
         type: 'deep-index' as const,
-        payload: input
+        payload: input,
+        status: 'waiting' as const
       }
     ];
 
@@ -76,7 +78,7 @@ INSERT INTO jobs (id, project_id, type, status, payload)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING id, type, status, payload, created_at
 `,
-          [jobInput.id, input.projectId, jobInput.type, 'queued', jobInput.payload]
+          [jobInput.id, input.projectId, jobInput.type, jobInput.status, jobInput.payload]
         );
         jobs.push(mapJobRow(result.rows[0]));
       }

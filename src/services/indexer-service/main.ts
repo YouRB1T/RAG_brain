@@ -2,20 +2,29 @@ import { createInternalServiceApp } from '../internal-service.js';
 import { loadServiceConfig } from '../../shared/index.js';
 import { createPostgresPool } from '../../shared/database/client.js';
 import { IndexerRepository } from '../../shared/database/indexer-repository.js';
+import { BullMqIndexingQueuePublisher } from '../../shared/queue/indexing-queue.js';
+import { DeepIndexer, FileSystemSourceFileReader } from './deep-indexer.js';
+import { LineChunker } from './line-chunker.js';
 import { FileSystemProjectScanner } from './project-scanner.js';
 import { QuickIndexer } from './quick-indexer.js';
-import { createQuickIndexWorker } from './indexing-worker.js';
+import { createDeepIndexWorker, createQuickIndexWorker } from './indexing-worker.js';
 
 const config = loadServiceConfig('indexer-service');
 const app = createInternalServiceApp('indexer-service');
 const pool = createPostgresPool(config);
 const scanner = new FileSystemProjectScanner();
 const repository = new IndexerRepository(pool);
-const quickIndexer = new QuickIndexer(scanner, repository);
+const queuePublisher = new BullMqIndexingQueuePublisher(config);
+const quickIndexer = new QuickIndexer(scanner, repository, queuePublisher);
+const deepIndexer = new DeepIndexer(repository, new FileSystemSourceFileReader(), new LineChunker());
 const worker = createQuickIndexWorker(config, quickIndexer);
+const deepWorker = createDeepIndexWorker(config, deepIndexer);
 
 worker.on('failed', (job, error) => {
   app.log.error({ jobId: job?.id, error }, 'quick index job failed');
+});
+deepWorker.on('failed', (job, error) => {
+  app.log.error({ jobId: job?.id, error }, 'deep index job failed');
 });
 
 await app.listen({ host: config.host, port: config.port });

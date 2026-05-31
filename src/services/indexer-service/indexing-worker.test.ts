@@ -1,13 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { createQuickIndexWorkerProcessor } from './indexing-worker.js';
+import { createDeepIndexWorkerProcessor, createQuickIndexWorkerProcessor } from './indexing-worker.js';
+import type { DeepIndexerRunner } from './deep-indexer.js';
 import type { QuickIndexerRunner } from './quick-indexer.js';
 
 class FakeQuickIndexer implements QuickIndexerRunner {
   public readonly inputs: Array<{ projectId: string; jobId: string; snapshotPath: string }> = [];
 
-  public async run(input: { projectId: string; jobId: string; snapshotPath: string }): Promise<{ fileCount: number }> {
+  public async run(input: {
+    projectId: string;
+    jobId: string;
+    snapshotPath: string;
+  }): Promise<{ fileCount: number; queuedDeepJobCount: number }> {
     this.inputs.push(input);
-    return { fileCount: 2 };
+    return { fileCount: 2, queuedDeepJobCount: 1 };
+  }
+}
+
+class FakeDeepIndexer implements DeepIndexerRunner {
+  public readonly inputs: Array<{ projectId: string; jobId: string; snapshotPath: string }> = [];
+
+  public async run(input: {
+    projectId: string;
+    jobId: string;
+    snapshotPath: string;
+  }): Promise<{ fileCount: number; chunkCount: number }> {
+    this.inputs.push(input);
+    return { fileCount: 1, chunkCount: 2 };
   }
 }
 
@@ -25,7 +43,7 @@ describe('createQuickIndexWorkerProcessor', () => {
       }
     });
 
-    expect(result).toEqual({ fileCount: 2 });
+    expect(result).toEqual({ fileCount: 2, queuedDeepJobCount: 1 });
     expect(quickIndexer.inputs).toEqual([
       {
         projectId: 'project_123',
@@ -47,5 +65,30 @@ describe('createQuickIndexWorkerProcessor', () => {
         }
       })
     ).rejects.toThrow('quick-index job payload is invalid');
+  });
+});
+
+describe('createDeepIndexWorkerProcessor', () => {
+  it('processes deep-index jobs with validated payload', async () => {
+    const deepIndexer = new FakeDeepIndexer();
+    const processor = createDeepIndexWorkerProcessor(deepIndexer);
+
+    const result = await processor({
+      id: 'job_deep',
+      name: 'deep-index',
+      data: {
+        projectId: 'project_123',
+        snapshotPath: '/data/storage/projects/project_123/source'
+      }
+    });
+
+    expect(result).toEqual({ fileCount: 1, chunkCount: 2 });
+    expect(deepIndexer.inputs).toEqual([
+      {
+        projectId: 'project_123',
+        jobId: 'job_deep',
+        snapshotPath: '/data/storage/projects/project_123/source'
+      }
+    ]);
   });
 });

@@ -24,7 +24,7 @@ class FakeJobRepository implements IndexingJobRepository {
       {
         id: 'job_deep',
         type: 'deep-index',
-        status: 'queued',
+        status: 'waiting',
         payload: input,
         createdAt: new Date('2026-05-31T00:00:00.000Z')
       }
@@ -44,7 +44,7 @@ class FakeProjectRepository implements ProjectStatusRepository {
       sourceType: 'git',
       sourceRef: 'https://github.com/example/project.git',
       status: 'quick-indexing',
-      jobs: { queued: 2 },
+      jobs: { queued: 1, waiting: 1 },
       createdAt: new Date('2026-05-31T00:00:00.000Z'),
       updatedAt: new Date('2026-05-31T00:00:00.000Z')
     };
@@ -82,8 +82,8 @@ describe('createOrchestratorServiceApp', () => {
     expect(response.json()).toMatchObject({
       projectId: 'project_123',
       jobs: [
-        { id: 'job_quick', type: 'quick-index' },
-        { id: 'job_deep', type: 'deep-index' }
+        { id: 'job_quick', type: 'quick-index', status: 'queued' },
+        { id: 'job_deep', type: 'deep-index', status: 'waiting' }
       ]
     });
     expect(jobRepository.inputs).toEqual([
@@ -92,7 +92,7 @@ describe('createOrchestratorServiceApp', () => {
         snapshotPath: '/data/storage/projects/project_123/source'
       }
     ]);
-    expect(publisher.jobs.map((job) => job.id)).toEqual(['job_quick', 'job_deep']);
+    expect(publisher.jobs.map((job) => job.id)).toEqual(['job_quick']);
   });
 
   it('rejects invalid plan requests', async () => {
@@ -128,7 +128,7 @@ describe('createOrchestratorServiceApp', () => {
     expect(response.json()).toMatchObject({
       projectId: 'project_123',
       status: 'quick-indexing',
-      jobs: { queued: 2 }
+      jobs: { queued: 1, waiting: 1 }
     });
   });
 

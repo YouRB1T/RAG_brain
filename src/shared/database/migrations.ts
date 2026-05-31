@@ -70,6 +70,19 @@ CREATE TABLE IF NOT EXISTS chunks (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 `
+  },
+  {
+    id: '002_chunk_text_content',
+    sql: `
+ALTER TABLE chunks
+ADD COLUMN IF NOT EXISTS text_content text NOT NULL DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS chunks_project_id_idx
+ON chunks (project_id);
+
+CREATE INDEX IF NOT EXISTS files_project_id_path_idx
+ON files (project_id, path);
+`
   }
 ];
 

@@ -46,7 +46,9 @@ export function createOrchestratorServiceApp(
     }
 
     const jobs = await options.jobRepository.createIndexingPlan(parsed.data);
-    await options.queuePublisher.publishIndexingJobs(jobs);
+    await options.queuePublisher.publishIndexingJobs(
+      jobs.filter((job) => job.status === 'queued')
+    );
 
     return reply.status(202).send({
       projectId: parsed.data.projectId,

@@ -50,6 +50,8 @@ Adds:
 
 ### Slice 4: Deep Chunking And Lexical Retrieval
 
+Status: completed.
+
 Adds:
 
 - line-aware chunking;

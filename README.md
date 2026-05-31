@@ -21,6 +21,7 @@ This starts:
 - import-service on `http://localhost:4010`;
 - orchestrator-service on `http://localhost:4020`;
 - indexer-service on `http://localhost:4030`;
+- retrieval-service on `http://localhost:4050`;
 - Postgres on `localhost:5432`;
 - Redis on `localhost:6379`;
 - Qdrant on `localhost:6333`;
@@ -40,7 +41,7 @@ curl -X POST http://localhost:4000/api/projects/import/git \
   -d "{\"url\":\"https://github.com/example/project.git\"}"
 ```
 
-This creates project/import records, clones the Git repository into the shared storage volume, asks the orchestrator to create quick/deep indexing jobs, and publishes those jobs to Redis/BullMQ. The quick indexer consumes quick-index jobs, discovers files, skips heavy generated folders such as `.git`, `node_modules`, `dist`, `build`, and `coverage`, then writes file metadata and hashes into Postgres.
+This creates project/import records, clones the Git repository into the shared storage volume, asks the orchestrator to create quick/deep indexing jobs, and publishes the quick job to Redis/BullMQ. The quick indexer consumes quick-index jobs, discovers files, skips heavy generated folders such as `.git`, `node_modules`, `dist`, `build`, and `coverage`, then writes file metadata and hashes into Postgres. After quick indexing completes, the deep job is moved from `waiting` to `queued`.
 
 Create a zip import project record:
 
@@ -57,7 +58,27 @@ Check project status:
 curl http://localhost:4000/api/projects/project_ID/status
 ```
 
-Current limitation: deep chunking, embeddings, Qdrant upsert, and RAG retrieval are still planned. Deep-index jobs are routed to a separate BullMQ queue for the future deep worker.
+List indexed files:
+
+```bash
+curl http://localhost:4000/api/projects/project_ID/files
+```
+
+Run lexical retrieval:
+
+```bash
+curl -X POST http://localhost:4000/api/projects/project_ID/query \
+  -H "content-type: application/json" \
+  -d "{\"query\":\"Fastify route\",\"limit\":10}"
+```
+
+Fetch a chunk by id:
+
+```bash
+curl http://localhost:4000/api/projects/project_ID/chunks/chunk_ID
+```
+
+Current limitation: embeddings, Qdrant upsert, vector search, hybrid reranking, and report generation are still planned. Retrieval is lexical-only until the GLM/Qdrant slice lands.
 
 ## Local Node Commands
 

@@ -39,6 +39,7 @@ describe('JobRepository', () => {
 
     expect(jobs.map((job) => job.type)).toEqual(['quick-index', 'deep-index']);
     expect(jobs.map((job) => job.id)).toEqual(['job_fixed-id_quick', 'job_fixed-id_deep']);
+    expect(jobs.map((job) => job.status)).toEqual(['queued', 'waiting']);
     expect(client.queries.map((query) => query.text)).toContain('BEGIN');
     expect(client.queries.some((query) => query.text.includes('UPDATE projects'))).toBe(true);
     expect(client.queries.filter((query) => query.text.includes('INSERT INTO jobs'))).toHaveLength(2);

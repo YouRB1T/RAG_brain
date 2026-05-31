@@ -19,6 +19,18 @@ describe('loadServiceConfig', () => {
     expect(config.port).toBe(4510);
   });
 
+  it('loads internal service URLs for gateway clients', () => {
+    const config = loadServiceConfig('api-gateway', {
+      IMPORT_SERVICE_URL: 'http://import:4010',
+      ORCHESTRATOR_SERVICE_URL: 'http://orchestrator:4020',
+      RETRIEVAL_SERVICE_URL: 'http://retrieval:4050'
+    });
+
+    expect(config.importServiceUrl).toBe('http://import:4010');
+    expect(config.orchestratorServiceUrl).toBe('http://orchestrator:4020');
+    expect(config.retrievalServiceUrl).toBe('http://retrieval:4050');
+  });
+
   it('marks GLM as configured without exposing the key', () => {
     const config = loadServiceConfig('embedding-service', {
       GLM_API_KEY: 'secret-key'

@@ -18,6 +18,7 @@ export type ServiceConfig = {
   glmApiKeyConfigured: boolean;
   importServiceUrl: string;
   orchestratorServiceUrl: string;
+  retrievalServiceUrl: string;
 };
 
 type Env = Record<string, string | undefined>;
@@ -35,6 +36,7 @@ const defaultConfig: {
   glmEmbeddingDimensions: number;
   importServiceUrl: string;
   orchestratorServiceUrl: string;
+  retrievalServiceUrl: string;
 } = {
   host: '0.0.0.0',
   nodeEnv: 'development',
@@ -47,7 +49,8 @@ const defaultConfig: {
   glmEmbeddingModel: 'embedding-3',
   glmEmbeddingDimensions: 512,
   importServiceUrl: 'http://localhost:4010',
-  orchestratorServiceUrl: 'http://localhost:4020'
+  orchestratorServiceUrl: 'http://localhost:4020',
+  retrievalServiceUrl: 'http://localhost:4050'
 };
 
 export function loadServiceConfig(serviceName: ServiceName, env: Env = process.env): ServiceConfig {
@@ -73,7 +76,8 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
     ),
     glmApiKeyConfigured: Boolean(env.GLM_API_KEY?.trim()),
     importServiceUrl: env.IMPORT_SERVICE_URL ?? defaultConfig.importServiceUrl,
-    orchestratorServiceUrl: env.ORCHESTRATOR_SERVICE_URL ?? defaultConfig.orchestratorServiceUrl
+    orchestratorServiceUrl: env.ORCHESTRATOR_SERVICE_URL ?? defaultConfig.orchestratorServiceUrl,
+    retrievalServiceUrl: env.RETRIEVAL_SERVICE_URL ?? defaultConfig.retrievalServiceUrl
   };
 }
 

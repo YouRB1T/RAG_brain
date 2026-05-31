@@ -80,12 +80,17 @@ Implemented:
 - Git snapshotter clones repositories with `--depth 1`, `--no-tags`, and hooks disabled.
 - Zip snapshotter rejects path traversal and symlink entries, enforces file count and uncompressed size limits, and stores archives under local storage.
 - Orchestrator-service `POST /internal/v1/indexing/plan` creates quick-index and deep-index jobs.
+- Deep-index jobs are initially `waiting`; quick-index completion queues them after file metadata exists.
 - Orchestrator-service `GET /internal/v1/projects/:projectId/status` returns project status and job counters.
 - BullMQ queue publisher writes quick-index and deep-index jobs to separate Redis queues.
-- Indexer-service runs a BullMQ quick-index worker while still exposing internal health.
+- Indexer-service runs BullMQ quick-index and deep-index workers while still exposing internal health.
 - Quick indexer scans source snapshots, skips heavy generated folders, hashes discovered files, and writes file metadata to Postgres.
 - Quick index completion marks the quick job completed and moves the project to `deep-indexing`.
+- Deep indexer reads quick-indexed files, builds stable line-aware chunks, stores chunk metadata/text in Postgres, and marks the project `ready`.
+- Retrieval-service exposes internal lexical project retrieval over indexed chunk text.
+- API gateway exposes files, chunks, and lexical query routes backed by retrieval-service.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
+- Postgres migration `002_chunk_text_content` stores MVP chunk text in the chunks table.
 - Docker Compose topology for services, Postgres, Redis, Qdrant, and storage volume.
 - Docker Compose migration service initializes Postgres before app services start.
 - Docker image installs `git` so import-service can clone repositories inside the container.
@@ -103,6 +108,7 @@ Important files:
 - `src/services/api-gateway/app.ts`
 - `src/services/api-gateway/import-client.ts`
 - `src/services/api-gateway/orchestrator-client.ts`
+- `src/services/api-gateway/retrieval-client.ts`
 - `src/services/import-service/app.ts`
 - `src/services/import-service/git-snapshotter.ts`
 - `src/services/import-service/zip-snapshotter.ts`
@@ -110,20 +116,31 @@ Important files:
 - `src/services/orchestrator-service/app.ts`
 - `src/services/indexer-service/project-scanner.ts`
 - `src/services/indexer-service/quick-indexer.ts`
+- `src/services/indexer-service/deep-indexer.ts`
+- `src/services/indexer-service/line-chunker.ts`
 - `src/services/indexer-service/indexing-worker.ts`
+- `src/services/retrieval-service/app.ts`
 - `src/shared/database/job-repository.ts`
 - `src/shared/database/indexer-repository.ts`
+- `src/shared/database/retrieval-repository.ts`
 - `src/shared/queue/indexing-queue.ts`
 - `src/cli/service-entrypoints.ts`
 - `src/services/internal-service.ts`
 
 ## Verification Snapshot
 
-Last verified after zip upload and safe extraction slice:
+Last verified during deep chunking and lexical retrieval slice:
 
-- `npm test`: passed, 18 test files, 40 tests.
+- Focused RED check for quick/deep ordering failed as expected before implementation:
+  - `npm test -- src/shared/database/job-repository.test.ts src/services/orchestrator-service/app.test.ts src/services/indexer-service/quick-indexer.test.ts src/shared/database/indexer-repository.test.ts`
+  - failed because deep jobs were still queued immediately, quick-index did not queue waiting deep jobs, and `queueWaitingDeepIndexJobs` did not exist.
+- Focused GREEN check after implementation:
+  - `npm test -- src/shared/database/job-repository.test.ts src/services/orchestrator-service/app.test.ts src/services/indexer-service/quick-indexer.test.ts src/shared/database/indexer-repository.test.ts src/services/indexer-service/indexing-worker.test.ts`
+  - passed, 5 test files, 15 tests.
+- `npm test`: passed, 23 test files, 56 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
+- `git diff --check`: passed, with Git CRLF working-copy warnings only.
 - Docker runtime smoke was not rerun in this slice. A previous attempt failed because Docker Desktop/daemon was not running on the machine, so containers could not be started.
 
 Known note:
@@ -139,21 +156,22 @@ Known note:
 - Use Postgres rather than SQLite because services need safe shared state.
 - Keep Redis/BullMQ for background jobs.
 - Route quick-index and deep-index work through separate BullMQ queues so a quick worker does not accidentally consume deep jobs before deep indexing exists.
+- Keep deep-index jobs in `waiting` until quick-index has saved file metadata; then quick-index queues the deep job.
 - Keep Qdrant focused on vectors and compact payloads; full chunk text should live in Postgres or object storage.
+- Store chunk text in Postgres for the MVP lexical retrieval path; later slices can move large text blobs to object storage if needed.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: deep chunking and lexical retrieval.
+Recommended next step: GLM embeddings and Qdrant.
 
 The slice should add:
 
-- worker consuming deep-index jobs;
-- line-aware chunking;
-- chunk metadata and text storage;
-- lexical search endpoint;
-- files/chunks API routes.
+- GLM `embedding-3` provider in embedding-service;
+- Qdrant collection management;
+- vector upsert for indexed chunks;
+- vector query and hybrid retrieval merge.
 
 ## Context Log
 
@@ -187,3 +205,7 @@ The slice should add:
 - Added API gateway zip upload route and HTTP forwarding to import-service.
 - Added import-service zip import route.
 - Added safe ZipSnapshotter with archive storage, extraction limits, traversal protection, and symlink rejection.
+- Added line-aware deep chunking and a deep-index BullMQ worker.
+- Added Postgres chunk text storage and lexical retrieval repository/service.
+- Wired API gateway files, chunk detail, and lexical query routes to retrieval-service.
+- Changed indexing orchestration so deep-index jobs wait until quick-index has saved file metadata, then quick-index queues them.

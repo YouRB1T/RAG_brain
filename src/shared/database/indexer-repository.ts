@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { JobRecord, JobStatus, JobType } from './job-repository.js';
 
 export type IndexedFileMetadata = {
   path: string;
@@ -7,10 +8,32 @@ export type IndexedFileMetadata = {
   sizeBytes: number;
 };
 
+export type IndexedProjectFile = {
+  id: string;
+  path: string;
+  language: string | null;
+};
+
+export type DeepIndexedChunk = {
+  id: string;
+  projectId: string;
+  fileId: string;
+  chunkHash: string;
+  startLine: number;
+  endLine: number;
+  text: string;
+};
+
 export type SaveQuickIndexResultInput = {
   projectId: string;
   jobId: string;
   files: IndexedFileMetadata[];
+};
+
+export type SaveDeepIndexResultInput = {
+  projectId: string;
+  jobId: string;
+  chunks: DeepIndexedChunk[];
 };
 
 export type MarkJobFailedInput = {
@@ -20,6 +43,20 @@ export type MarkJobFailedInput = {
 
 export type IndexerQueryClient = {
   query<T = unknown>(text: string, params?: unknown[]): Promise<{ rows: T[] }>;
+};
+
+type FileRow = {
+  id: string;
+  path: string;
+  language: string | null;
+};
+
+type JobRow = {
+  id: string;
+  type: JobType;
+  status: JobStatus;
+  payload: Record<string, unknown>;
+  created_at: Date;
 };
 
 export class IndexerRepository {
@@ -82,6 +119,130 @@ WHERE id = $1
         [input.projectId]
       );
 
+      await this.client.query('COMMIT');
+    } catch (error) {
+      await this.client.query('ROLLBACK');
+      throw error;
+    }
+  }
+
+  public async queueWaitingDeepIndexJobs(projectId: string): Promise<JobRecord[]> {
+    const result = await this.client.query<JobRow>(
+      `
+UPDATE jobs
+SET status = 'queued', updated_at = now()
+WHERE project_id = $1
+  AND type = 'deep-index'
+  AND status = 'waiting'
+RETURNING id, type, status, payload, created_at
+`,
+      [projectId]
+    );
+
+    return result.rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      status: row.status,
+      payload: row.payload,
+      createdAt: row.created_at
+    }));
+  }
+
+  public async listProjectFiles(projectId: string): Promise<IndexedProjectFile[]> {
+    const result = await this.client.query<FileRow>(
+      `
+SELECT id, path, language
+FROM files
+WHERE project_id = $1
+ORDER BY path ASC
+`,
+      [projectId]
+    );
+
+    return result.rows.map((row) => ({
+      id: row.id,
+      path: row.path,
+      language: row.language
+    }));
+  }
+
+  public async saveDeepIndexResult(input: SaveDeepIndexResultInput): Promise<void> {
+    await this.client.query('BEGIN');
+    try {
+      await this.client.query('DELETE FROM chunks WHERE project_id = $1', [input.projectId]);
+
+      for (const chunk of input.chunks) {
+        await this.client.query(
+          `
+INSERT INTO chunks (
+  id,
+  project_id,
+  file_id,
+  chunk_hash,
+  start_line,
+  end_line,
+  text_ref,
+  text_content
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`,
+          [
+            chunk.id,
+            input.projectId,
+            chunk.fileId,
+            chunk.chunkHash,
+            chunk.startLine,
+            chunk.endLine,
+            `postgres:chunks:${chunk.id}:text_content`,
+            chunk.text
+          ]
+        );
+      }
+
+      await this.client.query(
+        `
+UPDATE jobs
+SET status = 'completed', updated_at = now()
+WHERE id = $1 AND project_id = $2
+`,
+        [input.jobId, input.projectId]
+      );
+
+      await this.client.query(
+        `
+UPDATE projects
+SET status = 'ready', updated_at = now()
+WHERE id = $1
+`,
+        [input.projectId]
+      );
+
+      await this.client.query('COMMIT');
+    } catch (error) {
+      await this.client.query('ROLLBACK');
+      throw error;
+    }
+  }
+
+  public async markDeepIndexFailed(input: MarkJobFailedInput): Promise<void> {
+    await this.client.query('BEGIN');
+    try {
+      await this.client.query(
+        `
+UPDATE jobs
+SET status = 'failed', updated_at = now()
+WHERE id = $1 AND project_id = $2
+`,
+        [input.jobId, input.projectId]
+      );
+      await this.client.query(
+        `
+UPDATE projects
+SET status = 'partial', updated_at = now()
+WHERE id = $1
+`,
+        [input.projectId]
+      );
       await this.client.query('COMMIT');
     } catch (error) {
       await this.client.query('ROLLBACK');
