@@ -43,7 +43,7 @@ Use service architecture from the start.
 
 Current service map:
 
-- `frontend`: React + Vite, planned;
+- `frontend`: Vite TypeScript web UI;
 - `api-gateway`: public browser-facing API;
 - `import-service`: zip/Git ingestion;
 - `orchestrator-service`: indexing job planning and status transitions;
@@ -93,6 +93,8 @@ Implemented:
 - API gateway exposes files, chunks, and lexical query routes backed by retrieval-service.
 - Report-service creates queued report jobs, runs a BullMQ report worker, retrieves evidence through retrieval-service, and stores markdown/evidence artifacts in Postgres.
 - API gateway exposes report create/read routes backed by report-service.
+- Frontend Vite app provides zip/Git import, project status, Ask Project, indexed files, and report controls.
+- Docker Compose includes a frontend service served through Nginx on port `3000`.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Postgres migration `002_chunk_text_content` stores MVP chunk text in the chunks table.
 - Postgres migration `003_report_artifacts` stores report artifacts and evidence.
@@ -105,6 +107,11 @@ Important files:
 
 - `package.json`
 - `docker-compose.yml`
+- `Dockerfile.frontend`
+- `frontend/index.html`
+- `frontend/src/main.ts`
+- `frontend/src/styles.css`
+- `frontend/vite.config.ts`
 - `src/shared/config.ts`
 - `src/shared/database/migrations.ts`
 - `src/shared/database/project-repository.ts`
@@ -147,12 +154,14 @@ Important files:
 
 ## Verification Snapshot
 
-Last verified during report generation slice:
+Last verified during frontend slice:
 
-- Focused RED checks failed as expected before implementation for missing report generator/repository/app/worker/client modules and report migration.
-- Focused GREEN check:
-  - `npm test -- src/services/report-service/report-generator.test.ts src/services/report-service/report-repository.test.ts src/services/report-service/app.test.ts src/services/report-service/report-worker.test.ts src/services/api-gateway/report-client.test.ts src/shared/database/migrations.test.ts src/services/api-gateway/app.test.ts src/shared/config.test.ts`
-  - passed, 8 test files, 27 tests.
+- Frontend concept generated with Image Gen:
+  - `C:\Users\Dont_use_user\.codex\generated_images\019e796a-439b-72b0-9107-21b18f872c8b\ig_04083dd2aeaa97e5016a1c5953a1c881919a4a06ca4b7972db.png`
+- `npm run frontend:build`: passed.
+- Headless Chrome visual checks:
+  - desktop viewport `1440x1000`: loaded frontend and showed the usable dashboard;
+  - mobile viewport `390x900`: loaded frontend, stacked layout, no primary controls clipped after CSS fix.
 - `npm test`: passed, 34 test files, 79 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
@@ -179,20 +188,19 @@ Known note:
 - If embedding or Qdrant lookup fails during retrieval, fall back to lexical results instead of failing the project query.
 - Store MVP report artifacts in Postgres JSONB; object storage can take over later for larger generated files.
 - Report generation is deterministic and evidence-first for now; GLM-authored prose can be added after the core report workflow is stable.
+- Implement the first frontend as a Vite TypeScript app without adding network-installed React dependencies; it remains embeddable and can be migrated to React components later.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: frontend.
+Recommended next step: large project hardening and runtime smoke.
 
 The slice should add:
 
-- React/Vite app;
-- zip/Git import screen;
-- indexing status screen;
-- Ask Project and Report screens;
-- Docker Compose frontend service.
+- stronger scanner limits and prioritization;
+- embedding/upsert backpressure documentation;
+- final Docker runtime smoke when Docker Desktop is available.
 
 ## Context Log
 
@@ -234,3 +242,4 @@ The slice should add:
 - Added chunk vector indexing through embedding-service and Qdrant.
 - Added hybrid retrieval merge with lexical fallback when embeddings or Qdrant are unavailable.
 - Added report artifact schema, report-service API, BullMQ report worker, evidence report generator, and API gateway report routes.
+- Added Vite frontend dashboard and Docker Compose frontend service.

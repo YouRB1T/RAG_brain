@@ -17,6 +17,7 @@ docker compose up --build
 
 This starts:
 
+- frontend on `http://localhost:3000`;
 - API gateway on `http://localhost:4000`;
 - import-service on `http://localhost:4010`;
 - orchestrator-service on `http://localhost:4020`;
@@ -78,7 +79,6 @@ Fetch a chunk by id:
 curl http://localhost:4000/api/projects/project_ID/chunks/chunk_ID
 ```
 
-Current limitation: the frontend is still planned.
 When `GLM_API_KEY` is configured, deep indexing also embeds chunks through embedding-service, upserts vectors into Qdrant, and retrieval-service returns hybrid lexical/vector results. Without `GLM_API_KEY`, indexing and querying continue in lexical-only mode.
 
 Create a project report:

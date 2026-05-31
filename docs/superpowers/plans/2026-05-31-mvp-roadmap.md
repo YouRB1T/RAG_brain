@@ -6,7 +6,7 @@
 
 **Architecture:** Keep the service architecture from the specs. Each slice adds one working backend or frontend capability, updates `PROJECT_CONTEXT.md`, and keeps `npm test`, `npm run build`, and `docker compose config` green.
 
-**Tech Stack:** Node.js 22, TypeScript, Fastify, Postgres, Redis/BullMQ, Qdrant, React/Vite, Docker Compose.
+**Tech Stack:** Node.js 22, TypeScript, Fastify, Postgres, Redis/BullMQ, Qdrant, Vite, Docker Compose.
 
 ---
 
@@ -83,9 +83,11 @@ Adds:
 
 ### Slice 7: Frontend
 
+Status: completed.
+
 Adds:
 
-- React/Vite app;
+- Vite app;
 - New Analysis screen;
 - Indexing status screen;
 - Ask Project screen;
