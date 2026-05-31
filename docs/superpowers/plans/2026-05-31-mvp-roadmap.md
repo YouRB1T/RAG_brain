@@ -27,6 +27,8 @@ Adds:
 
 ### Slice 2: Zip Upload And Safe Extraction
 
+Status: pending.
+
 Adds:
 
 - API gateway zip upload route;
@@ -36,6 +38,8 @@ Adds:
 - extracted snapshot records.
 
 ### Slice 3: Quick Indexer
+
+Status: completed. Implemented before Slice 2 because the user explicitly requested indexer work next.
 
 Adds:
 

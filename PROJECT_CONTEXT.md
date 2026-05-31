@@ -78,10 +78,14 @@ Implemented:
 - Git snapshotter clones repositories with `--depth 1`, `--no-tags`, and hooks disabled.
 - Orchestrator-service `POST /internal/v1/indexing/plan` creates quick-index and deep-index jobs.
 - Orchestrator-service `GET /internal/v1/projects/:projectId/status` returns project status and job counters.
-- BullMQ queue publisher writes indexing jobs to Redis.
+- BullMQ queue publisher writes quick-index and deep-index jobs to separate Redis queues.
+- Indexer-service runs a BullMQ quick-index worker while still exposing internal health.
+- Quick indexer scans source snapshots, skips heavy generated folders, hashes discovered files, and writes file metadata to Postgres.
+- Quick index completion marks the quick job completed and moves the project to `deep-indexing`.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Docker Compose topology for services, Postgres, Redis, Qdrant, and storage volume.
 - Docker Compose migration service initializes Postgres before app services start.
+- Docker image installs `git` so import-service can clone repositories inside the container.
 
 Important files:
 
@@ -98,18 +102,23 @@ Important files:
 - `src/services/import-service/git-snapshotter.ts`
 - `src/services/import-service/orchestrator-client.ts`
 - `src/services/orchestrator-service/app.ts`
+- `src/services/indexer-service/project-scanner.ts`
+- `src/services/indexer-service/quick-indexer.ts`
+- `src/services/indexer-service/indexing-worker.ts`
 - `src/shared/database/job-repository.ts`
+- `src/shared/database/indexer-repository.ts`
 - `src/shared/queue/indexing-queue.ts`
+- `src/cli/service-entrypoints.ts`
 - `src/services/internal-service.ts`
 
 ## Verification Snapshot
 
-Last verified after orchestrator and Git snapshot slice:
+Last verified after quick indexer slice:
 
-- `npm test`: passed, 11 test files, 24 tests.
+- `npm test`: passed, 17 test files, 33 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
-- Docker runtime smoke was attempted with `docker compose up --build -d postgres redis qdrant migrate api-gateway import-service`, but Docker Desktop/daemon was not running on the machine, so containers could not be started.
+- Docker runtime smoke was not rerun in this slice. A previous attempt failed because Docker Desktop/daemon was not running on the machine, so containers could not be started.
 
 Known note:
 
@@ -121,13 +130,14 @@ Known note:
 - Use Fastify for API gateway and internal services.
 - Use Postgres rather than SQLite because services need safe shared state.
 - Keep Redis/BullMQ for background jobs.
+- Route quick-index and deep-index work through separate BullMQ queues so a quick worker does not accidentally consume deep jobs before deep indexing exists.
 - Keep Qdrant focused on vectors and compact payloads; full chunk text should live in Postgres or object storage.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: zip upload and safe extraction.
+Recommended next step: zip upload and safe extraction, unless we continue directly into deep chunking.
 
 The slice should add:
 
@@ -163,3 +173,7 @@ The slice should add:
 - Added Git snapshotter with shallow clone and hooks disabled.
 - Wired import-service Git import flow through snapshotting and orchestrator planning.
 - Added API gateway project status route.
+- Added quick indexer scanner, repository, and BullMQ worker.
+- Split indexing jobs into quick and deep BullMQ queues.
+- Updated service startup so `npm start -- <service>` loads each service-specific runtime.
+- Added `git` to the Docker image for containerized Git imports.

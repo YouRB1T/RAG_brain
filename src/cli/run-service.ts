@@ -1,15 +1,11 @@
 import 'dotenv/config';
-import { createApiGatewayApp } from '../services/api-gateway/app.js';
-import { createInternalServiceApp } from '../services/internal-service.js';
-import { loadServiceConfig, serviceNames, type ServiceName } from '../shared/index.js';
+import { serviceNames, type ServiceName } from '../shared/index.js';
+import { getServiceEntrypointModule } from './service-entrypoints.js';
 
 const requestedService = process.argv[2];
 const serviceName = parseServiceName(requestedService);
-const config = loadServiceConfig(serviceName);
-const app =
-  serviceName === 'api-gateway' ? createApiGatewayApp() : createInternalServiceApp(serviceName);
 
-await app.listen({ host: config.host, port: config.port });
+await import(getServiceEntrypointModule(serviceName));
 
 function parseServiceName(value: string | undefined): ServiceName {
   if (value && serviceNames.includes(value as ServiceName)) {
