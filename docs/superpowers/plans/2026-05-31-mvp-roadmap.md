@@ -27,7 +27,7 @@ Adds:
 
 ### Slice 2: Zip Upload And Safe Extraction
 
-Status: pending.
+Status: completed.
 
 Adds:
 

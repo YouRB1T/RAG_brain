@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import type { FastifyRequest } from 'fastify';
+import multipart from '@fastify/multipart';
 import { z } from 'zod';
 import { buildHealthPayload, createServiceApp, loadServiceConfig } from '../../shared/index.js';
 import { HttpImportServiceClient, type ImportServiceClient } from './import-client.js';
@@ -14,7 +16,6 @@ type RouteStub = {
 };
 
 const routeStubs: RouteStub[] = [
-  { method: 'POST', path: '/api/projects/import/zip', endpoint: 'POST /api/projects/import/zip' },
   { method: 'POST', path: '/api/projects/:projectId/index', endpoint: 'POST /api/projects/:projectId/index' },
   { method: 'POST', path: '/api/projects/:projectId/query', endpoint: 'POST /api/projects/:projectId/query' },
   { method: 'POST', path: '/api/projects/:projectId/report', endpoint: 'POST /api/projects/:projectId/report' },
@@ -40,6 +41,12 @@ const gitImportBodySchema = z.object({
 export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): FastifyInstance {
   const config = loadServiceConfig('api-gateway', options.env);
   const app = createServiceApp(config);
+  void app.register(multipart, {
+    limits: {
+      files: 1,
+      fileSize: 50 * 1024 * 1024
+    }
+  });
   const importClient = options.importClient ?? new HttpImportServiceClient(config.importServiceUrl);
   const orchestratorClient =
     options.orchestratorClient ?? new HttpOrchestratorServiceClient(config.orchestratorServiceUrl);
@@ -56,6 +63,19 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     }
 
     const result = await importClient.importGit(parsed.data);
+    return reply.status(202).send(result);
+  });
+
+  app.post('/api/projects/import/zip', async (request, reply) => {
+    const uploadedFile = await readUploadedZipFile(request);
+    if (!uploadedFile) {
+      return reply.status(400).send({
+        error: 'invalid_request',
+        message: 'multipart file field is required'
+      });
+    }
+
+    const result = await importClient.importZip(uploadedFile);
     return reply.status(202).send(result);
   });
 
@@ -86,4 +106,22 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
   }
 
   return app;
+}
+
+async function readUploadedZipFile(
+  request: FastifyRequest
+): Promise<{ filename: string; content: Buffer } | null> {
+  if (!request.isMultipart()) {
+    return null;
+  }
+
+  const file = await request.file();
+  if (!file || file.fieldname !== 'file' || !file.filename) {
+    return null;
+  }
+
+  return {
+    filename: file.filename,
+    content: await file.toBuffer()
+  };
 }

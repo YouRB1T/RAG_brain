@@ -9,8 +9,24 @@ export type ImportGitResult = {
   sourceRef: string;
 };
 
+export type ImportZipInput = {
+  filename: string;
+  content: Buffer;
+};
+
+export type ImportZipResult = {
+  projectId: string;
+  status: string;
+  sourceType: 'zip';
+  sourceRef: string;
+  snapshotPath: string;
+  archivePath: string;
+  fileCount: number;
+};
+
 export type ImportServiceClient = {
   importGit(input: ImportGitInput): Promise<ImportGitResult>;
+  importZip(input: ImportZipInput): Promise<ImportZipResult>;
 };
 
 export class HttpImportServiceClient implements ImportServiceClient {
@@ -30,5 +46,22 @@ export class HttpImportServiceClient implements ImportServiceClient {
     }
 
     return (await response.json()) as ImportGitResult;
+  }
+
+  public async importZip(input: ImportZipInput): Promise<ImportZipResult> {
+    const form = new FormData();
+    const file = new Blob([new Uint8Array(input.content)], { type: 'application/zip' });
+    form.append('file', file, input.filename);
+
+    const response = await fetch(`${this.baseUrl}/internal/v1/import/zip`, {
+      method: 'POST',
+      body: form
+    });
+
+    if (!response.ok) {
+      throw new Error(`Import service returned ${response.status}`);
+    }
+
+    return (await response.json()) as ImportZipResult;
   }
 }

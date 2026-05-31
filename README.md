@@ -42,13 +42,22 @@ curl -X POST http://localhost:4000/api/projects/import/git \
 
 This creates project/import records, clones the Git repository into the shared storage volume, asks the orchestrator to create quick/deep indexing jobs, and publishes those jobs to Redis/BullMQ. The quick indexer consumes quick-index jobs, discovers files, skips heavy generated folders such as `.git`, `node_modules`, `dist`, `build`, and `coverage`, then writes file metadata and hashes into Postgres.
 
+Create a zip import project record:
+
+```bash
+curl -X POST http://localhost:4000/api/projects/import/zip \
+  -F "file=@./project.zip"
+```
+
+Zip import stores the uploaded archive, safely extracts it into the project source snapshot, rejects path traversal entries, applies file count and uncompressed size limits, then follows the same quick/deep indexing plan.
+
 Check project status:
 
 ```bash
 curl http://localhost:4000/api/projects/project_ID/status
 ```
 
-Current limitation: deep chunking, embeddings, Qdrant upsert, RAG retrieval, and zip import are still planned. Deep-index jobs are routed to a separate BullMQ queue for the future deep worker.
+Current limitation: deep chunking, embeddings, Qdrant upsert, and RAG retrieval are still planned. Deep-index jobs are routed to a separate BullMQ queue for the future deep worker.
 
 ## Local Node Commands
 

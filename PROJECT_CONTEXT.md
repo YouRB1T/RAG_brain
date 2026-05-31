@@ -71,11 +71,14 @@ Implemented:
 - Shared Fastify service app factory.
 - API gateway `/api/health`.
 - API gateway `POST /api/projects/import/git` delegating to import-service.
+- API gateway `POST /api/projects/import/zip` accepting multipart zip uploads and delegating to import-service.
 - API gateway `GET /api/projects/:projectId/status` delegating to orchestrator-service.
 - Stable `501 not_implemented` stubs for planned public MVP endpoints that are not implemented yet.
 - Internal service skeletons for import, orchestrator, indexer, embedding, retrieval, and report services.
 - Import-service `POST /internal/v1/import/git` creates project/import records, clones a Git snapshot into local storage, and asks the orchestrator to plan indexing.
+- Import-service `POST /internal/v1/import/zip` creates project/import records, stores the uploaded archive, safely extracts a source snapshot, and asks the orchestrator to plan indexing.
 - Git snapshotter clones repositories with `--depth 1`, `--no-tags`, and hooks disabled.
+- Zip snapshotter rejects path traversal and symlink entries, enforces file count and uncompressed size limits, and stores archives under local storage.
 - Orchestrator-service `POST /internal/v1/indexing/plan` creates quick-index and deep-index jobs.
 - Orchestrator-service `GET /internal/v1/projects/:projectId/status` returns project status and job counters.
 - BullMQ queue publisher writes quick-index and deep-index jobs to separate Redis queues.
@@ -86,6 +89,7 @@ Implemented:
 - Docker Compose topology for services, Postgres, Redis, Qdrant, and storage volume.
 - Docker Compose migration service initializes Postgres before app services start.
 - Docker image installs `git` so import-service can clone repositories inside the container.
+- Multipart upload is handled with `@fastify/multipart`; zip parsing uses `yauzl`.
 
 Important files:
 
@@ -97,9 +101,11 @@ Important files:
 - `src/shared/create-service-app.ts`
 - `src/shared/health.ts`
 - `src/services/api-gateway/app.ts`
+- `src/services/api-gateway/import-client.ts`
 - `src/services/api-gateway/orchestrator-client.ts`
 - `src/services/import-service/app.ts`
 - `src/services/import-service/git-snapshotter.ts`
+- `src/services/import-service/zip-snapshotter.ts`
 - `src/services/import-service/orchestrator-client.ts`
 - `src/services/orchestrator-service/app.ts`
 - `src/services/indexer-service/project-scanner.ts`
@@ -113,9 +119,9 @@ Important files:
 
 ## Verification Snapshot
 
-Last verified after quick indexer slice:
+Last verified after zip upload and safe extraction slice:
 
-- `npm test`: passed, 17 test files, 33 tests.
+- `npm test`: passed, 18 test files, 40 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
 - Docker runtime smoke was not rerun in this slice. A previous attempt failed because Docker Desktop/daemon was not running on the machine, so containers could not be started.
@@ -128,6 +134,8 @@ Known note:
 
 - Use TypeScript across backend services.
 - Use Fastify for API gateway and internal services.
+- Use `@fastify/multipart` for browser-facing and internal zip uploads.
+- Use `yauzl` for zip extraction instead of hand-rolled archive parsing.
 - Use Postgres rather than SQLite because services need safe shared state.
 - Keep Redis/BullMQ for background jobs.
 - Route quick-index and deep-index work through separate BullMQ queues so a quick worker does not accidentally consume deep jobs before deep indexing exists.
@@ -137,16 +145,15 @@ Known note:
 
 ## Next Backend Slice
 
-Recommended next step: zip upload and safe extraction, unless we continue directly into deep chunking.
+Recommended next step: deep chunking and lexical retrieval.
 
 The slice should add:
 
-- API gateway `POST /api/projects/import/zip`;
-- import-service multipart handling;
-- archive size and file count limits;
-- path traversal protection;
-- extracted snapshot records in local storage;
-- import-service call to orchestrator after extraction.
+- worker consuming deep-index jobs;
+- line-aware chunking;
+- chunk metadata and text storage;
+- lexical search endpoint;
+- files/chunks API routes.
 
 ## Context Log
 
@@ -177,3 +184,6 @@ The slice should add:
 - Split indexing jobs into quick and deep BullMQ queues.
 - Updated service startup so `npm start -- <service>` loads each service-specific runtime.
 - Added `git` to the Docker image for containerized Git imports.
+- Added API gateway zip upload route and HTTP forwarding to import-service.
+- Added import-service zip import route.
+- Added safe ZipSnapshotter with archive storage, extraction limits, traversal protection, and symlink rejection.
