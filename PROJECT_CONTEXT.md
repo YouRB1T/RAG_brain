@@ -71,9 +71,14 @@ Implemented:
 - Shared Fastify service app factory.
 - API gateway `/api/health`.
 - API gateway `POST /api/projects/import/git` delegating to import-service.
+- API gateway `GET /api/projects/:projectId/status` delegating to orchestrator-service.
 - Stable `501 not_implemented` stubs for planned public MVP endpoints that are not implemented yet.
 - Internal service skeletons for import, orchestrator, indexer, embedding, retrieval, and report services.
-- Import-service `POST /internal/v1/import/git` creates project/import records.
+- Import-service `POST /internal/v1/import/git` creates project/import records, clones a Git snapshot into local storage, and asks the orchestrator to plan indexing.
+- Git snapshotter clones repositories with `--depth 1`, `--no-tags`, and hooks disabled.
+- Orchestrator-service `POST /internal/v1/indexing/plan` creates quick-index and deep-index jobs.
+- Orchestrator-service `GET /internal/v1/projects/:projectId/status` returns project status and job counters.
+- BullMQ queue publisher writes indexing jobs to Redis.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Docker Compose topology for services, Postgres, Redis, Qdrant, and storage volume.
 - Docker Compose migration service initializes Postgres before app services start.
@@ -88,14 +93,20 @@ Important files:
 - `src/shared/create-service-app.ts`
 - `src/shared/health.ts`
 - `src/services/api-gateway/app.ts`
+- `src/services/api-gateway/orchestrator-client.ts`
 - `src/services/import-service/app.ts`
+- `src/services/import-service/git-snapshotter.ts`
+- `src/services/import-service/orchestrator-client.ts`
+- `src/services/orchestrator-service/app.ts`
+- `src/shared/database/job-repository.ts`
+- `src/shared/queue/indexing-queue.ts`
 - `src/services/internal-service.ts`
 
 ## Verification Snapshot
 
-Last verified after import-service foundation:
+Last verified after orchestrator and Git snapshot slice:
 
-- `npm test`: passed, 8 test files, 16 tests.
+- `npm test`: passed, 11 test files, 24 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
 - Docker runtime smoke was attempted with `docker compose up --build -d postgres redis qdrant migrate api-gateway import-service`, but Docker Desktop/daemon was not running on the machine, so containers could not be started.
@@ -116,16 +127,16 @@ Known note:
 
 ## Next Backend Slice
 
-Recommended next step: orchestrator job creation and Git snapshot ingestion.
+Recommended next step: zip upload and safe extraction.
 
 The slice should add:
 
-- orchestrator internal API for planning quick-index and deep-index jobs;
-- Redis/BullMQ queue producer wiring;
-- import-service call to orchestrator after project creation;
-- Git clone into local storage snapshot without executing hooks;
-- project status transition from `importing` to queued indexing state;
-- status endpoint backed by Postgres.
+- API gateway `POST /api/projects/import/zip`;
+- import-service multipart handling;
+- archive size and file count limits;
+- path traversal protection;
+- extracted snapshot records in local storage;
+- import-service call to orchestrator after extraction.
 
 ## Context Log
 
@@ -145,3 +156,10 @@ The slice should add:
 - Wired API gateway Git import route to import-service.
 - Added Docker Compose migration service and Postgres healthcheck.
 - Added `README.md` with Docker Compose run commands.
+- Added MVP roadmap plan for slice-based delivery.
+- Added JobRepository for quick/deep indexing job plans.
+- Added orchestrator-service indexing plan and project status routes.
+- Added Redis/BullMQ queue publisher for indexing jobs.
+- Added Git snapshotter with shallow clone and hooks disabled.
+- Wired import-service Git import flow through snapshotting and orchestrator planning.
+- Added API gateway project status route.

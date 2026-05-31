@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ImportGitInput, ImportGitResult, ImportServiceClient } from './import-client.js';
+import type { OrchestratorServiceClient, ProjectStatusResult } from './orchestrator-client.js';
 import { createApiGatewayApp } from './app.js';
 
 class FakeImportClient implements ImportServiceClient {
@@ -16,9 +17,25 @@ class FakeImportClient implements ImportServiceClient {
   }
 }
 
+class FakeOrchestratorClient implements OrchestratorServiceClient {
+  public async getProjectStatus(projectId: string): Promise<ProjectStatusResult | null> {
+    if (projectId === 'missing') {
+      return null;
+    }
+
+    return {
+      projectId,
+      sourceType: 'git',
+      sourceRef: 'https://github.com/example/project.git',
+      status: 'quick-indexing',
+      jobs: { queued: 2 }
+    };
+  }
+}
+
 describe('api gateway app', () => {
   it('exposes public health', async () => {
-    const app = createApiGatewayApp();
+    const app = createApiGatewayApp({ orchestratorClient: new FakeOrchestratorClient() });
 
     const response = await app.inject({ method: 'GET', url: '/api/health' });
 
@@ -29,19 +46,32 @@ describe('api gateway app', () => {
     });
   });
 
-  it('exposes project status stub with a stable not implemented contract', async () => {
-    const app = createApiGatewayApp();
+  it('exposes project status from orchestrator-service', async () => {
+    const app = createApiGatewayApp({ orchestratorClient: new FakeOrchestratorClient() });
 
     const response = await app.inject({
       method: 'GET',
       url: '/api/projects/project_123/status'
     });
 
-    expect(response.statusCode).toBe(501);
+    expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
-      error: 'not_implemented',
-      endpoint: 'GET /api/projects/:projectId/status'
+      projectId: 'project_123',
+      status: 'quick-indexing',
+      jobs: { queued: 2 }
     });
+  });
+
+  it('returns 404 for missing project status', async () => {
+    const app = createApiGatewayApp({ orchestratorClient: new FakeOrchestratorClient() });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/projects/missing/status'
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({ error: 'not_found' });
   });
 
   it('delegates Git import to import-service', async () => {

@@ -12,6 +12,16 @@ export type ProjectRecord = {
   updatedAt: Date;
 };
 
+export type ProjectStatusSummary = {
+  projectId: string;
+  sourceType: SourceType;
+  sourceRef: string;
+  status: ProjectStatus;
+  jobs: Record<string, number>;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type CreateProjectInput = {
   sourceType: SourceType;
   sourceRef: string;
@@ -28,6 +38,11 @@ type ProjectRow = {
   status: ProjectStatus;
   created_at: Date;
   updated_at: Date;
+};
+
+type JobCountRow = {
+  status: string;
+  count: string;
 };
 
 export type ProjectRepositoryOptions = {
@@ -75,6 +90,42 @@ VALUES ($1, $2, $3, $4, $5)
       await this.client.query('ROLLBACK');
       throw error;
     }
+  }
+
+  public async getProjectStatus(projectId: string): Promise<ProjectStatusSummary | null> {
+    const projectResult = await this.client.query<ProjectRow>(
+      `
+SELECT id, source_type, source_ref, status, created_at, updated_at
+FROM projects
+WHERE id = $1
+`,
+      [projectId]
+    );
+
+    const project = projectResult.rows[0];
+    if (!project) {
+      return null;
+    }
+
+    const jobResult = await this.client.query<JobCountRow>(
+      `
+SELECT status, count(*)::text AS count
+FROM jobs
+WHERE project_id = $1
+GROUP BY status
+`,
+      [projectId]
+    );
+
+    return {
+      projectId: project.id,
+      sourceType: project.source_type,
+      sourceRef: project.source_ref,
+      status: project.status,
+      jobs: Object.fromEntries(jobResult.rows.map((row) => [row.status, Number(row.count)])),
+      createdAt: project.created_at,
+      updatedAt: project.updated_at
+    };
   }
 }
 

@@ -17,6 +17,7 @@ export type ServiceConfig = {
   glmEmbeddingDimensions: number;
   glmApiKeyConfigured: boolean;
   importServiceUrl: string;
+  orchestratorServiceUrl: string;
 };
 
 type Env = Record<string, string | undefined>;
@@ -33,6 +34,7 @@ const defaultConfig: {
   glmEmbeddingModel: string;
   glmEmbeddingDimensions: number;
   importServiceUrl: string;
+  orchestratorServiceUrl: string;
 } = {
   host: '0.0.0.0',
   nodeEnv: 'development',
@@ -44,7 +46,8 @@ const defaultConfig: {
   glmBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
   glmEmbeddingModel: 'embedding-3',
   glmEmbeddingDimensions: 512,
-  importServiceUrl: 'http://localhost:4010'
+  importServiceUrl: 'http://localhost:4010',
+  orchestratorServiceUrl: 'http://localhost:4020'
 };
 
 export function loadServiceConfig(serviceName: ServiceName, env: Env = process.env): ServiceConfig {
@@ -69,7 +72,8 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
       defaultConfig.glmEmbeddingDimensions
     ),
     glmApiKeyConfigured: Boolean(env.GLM_API_KEY?.trim()),
-    importServiceUrl: env.IMPORT_SERVICE_URL ?? defaultConfig.importServiceUrl
+    importServiceUrl: env.IMPORT_SERVICE_URL ?? defaultConfig.importServiceUrl,
+    orchestratorServiceUrl: env.ORCHESTRATOR_SERVICE_URL ?? defaultConfig.orchestratorServiceUrl
   };
 }
 

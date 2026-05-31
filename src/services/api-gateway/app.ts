@@ -2,6 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { buildHealthPayload, createServiceApp, loadServiceConfig } from '../../shared/index.js';
 import { HttpImportServiceClient, type ImportServiceClient } from './import-client.js';
+import {
+  HttpOrchestratorServiceClient,
+  type OrchestratorServiceClient
+} from './orchestrator-client.js';
 
 type RouteStub = {
   method: 'GET' | 'POST';
@@ -11,7 +15,6 @@ type RouteStub = {
 
 const routeStubs: RouteStub[] = [
   { method: 'POST', path: '/api/projects/import/zip', endpoint: 'POST /api/projects/import/zip' },
-  { method: 'GET', path: '/api/projects/:projectId/status', endpoint: 'GET /api/projects/:projectId/status' },
   { method: 'POST', path: '/api/projects/:projectId/index', endpoint: 'POST /api/projects/:projectId/index' },
   { method: 'POST', path: '/api/projects/:projectId/query', endpoint: 'POST /api/projects/:projectId/query' },
   { method: 'POST', path: '/api/projects/:projectId/report', endpoint: 'POST /api/projects/:projectId/report' },
@@ -27,6 +30,7 @@ const routeStubs: RouteStub[] = [
 export type CreateApiGatewayAppOptions = {
   env?: NodeJS.ProcessEnv;
   importClient?: ImportServiceClient;
+  orchestratorClient?: OrchestratorServiceClient;
 };
 
 const gitImportBodySchema = z.object({
@@ -37,6 +41,8 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
   const config = loadServiceConfig('api-gateway', options.env);
   const app = createServiceApp(config);
   const importClient = options.importClient ?? new HttpImportServiceClient(config.importServiceUrl);
+  const orchestratorClient =
+    options.orchestratorClient ?? new HttpOrchestratorServiceClient(config.orchestratorServiceUrl);
 
   app.get('/api/health', async () => buildHealthPayload(config));
 
@@ -51,6 +57,19 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
 
     const result = await importClient.importGit(parsed.data);
     return reply.status(202).send(result);
+  });
+
+  app.get('/api/projects/:projectId/status', async (request, reply) => {
+    const params = z.object({ projectId: z.string().min(1) }).parse(request.params);
+    const status = await orchestratorClient.getProjectStatus(params.projectId);
+    if (!status) {
+      return reply.status(404).send({
+        error: 'not_found',
+        projectId: params.projectId
+      });
+    }
+
+    return status;
   });
 
   for (const route of routeStubs) {

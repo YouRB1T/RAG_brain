@@ -19,6 +19,7 @@ This starts:
 
 - API gateway on `http://localhost:4000`;
 - import-service on `http://localhost:4010`;
+- orchestrator-service on `http://localhost:4020`;
 - Postgres on `localhost:5432`;
 - Redis on `localhost:6379`;
 - Qdrant on `localhost:6333`;
@@ -38,7 +39,15 @@ curl -X POST http://localhost:4000/api/projects/import/git \
   -d "{\"url\":\"https://github.com/example/project.git\"}"
 ```
 
-Current limitation: this creates project/import records only. Actual Git clone, zip extraction, orchestrator jobs, and indexing are next slices.
+This creates project/import records, clones the Git repository into the shared storage volume, asks the orchestrator to create quick/deep indexing jobs, and publishes those jobs to Redis/BullMQ.
+
+Check project status:
+
+```bash
+curl http://localhost:4000/api/projects/project_ID/status
+```
+
+Current limitation: the indexer worker is still a planned slice, so jobs are queued but not consumed yet. Zip import is also still planned.
 
 ## Local Node Commands
 
