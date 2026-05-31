@@ -36,6 +36,14 @@ export type DeepIndexerRunner = {
   run(input: DeepIndexInput): Promise<DeepIndexResult>;
 };
 
+export type DeepChunkVectorIndexer = {
+  indexChunks(input: {
+    projectId: string;
+    files: IndexedProjectFile[];
+    chunks: DeepIndexedChunk[];
+  }): Promise<{ indexedChunkCount: number }>;
+};
+
 export class FileSystemSourceFileReader implements SourceFileReader {
   public async readTextFile(snapshotPath: string, relativePath: string): Promise<string> {
     const root = path.resolve(snapshotPath);
@@ -52,7 +60,8 @@ export class DeepIndexer implements DeepIndexerRunner {
   public constructor(
     private readonly repository: DeepIndexRepository,
     private readonly reader: SourceFileReader,
-    private readonly chunker: LineChunker
+    private readonly chunker: LineChunker,
+    private readonly vectorIndexer?: DeepChunkVectorIndexer
   ) {}
 
   public async run(input: DeepIndexInput): Promise<DeepIndexResult> {
@@ -76,6 +85,11 @@ export class DeepIndexer implements DeepIndexerRunner {
       await this.repository.saveDeepIndexResult({
         projectId: input.projectId,
         jobId: input.jobId,
+        chunks
+      });
+      await this.vectorIndexer?.indexChunks({
+        projectId: input.projectId,
+        files,
         chunks
       });
 

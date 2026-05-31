@@ -2,7 +2,10 @@ import { createInternalServiceApp } from '../internal-service.js';
 import { loadServiceConfig } from '../../shared/index.js';
 import { createPostgresPool } from '../../shared/database/client.js';
 import { IndexerRepository } from '../../shared/database/indexer-repository.js';
+import { HttpEmbeddingClient } from '../../shared/embedding/embedding-client.js';
 import { BullMqIndexingQueuePublisher } from '../../shared/queue/indexing-queue.js';
+import { QdrantVectorStore } from '../../shared/vector/qdrant-vector-store.js';
+import { ChunkVectorIndexer } from './chunk-vector-indexer.js';
 import { DeepIndexer, FileSystemSourceFileReader } from './deep-indexer.js';
 import { LineChunker } from './line-chunker.js';
 import { FileSystemProjectScanner } from './project-scanner.js';
@@ -16,7 +19,22 @@ const scanner = new FileSystemProjectScanner();
 const repository = new IndexerRepository(pool);
 const queuePublisher = new BullMqIndexingQueuePublisher(config);
 const quickIndexer = new QuickIndexer(scanner, repository, queuePublisher);
-const deepIndexer = new DeepIndexer(repository, new FileSystemSourceFileReader(), new LineChunker());
+const vectorIndexer = config.glmApiKeyConfigured
+  ? new ChunkVectorIndexer(
+      new HttpEmbeddingClient(config.embeddingServiceUrl),
+      new QdrantVectorStore({
+        baseUrl: config.qdrantUrl,
+        collectionName: config.qdrantCollectionName
+      }),
+      { batchSize: config.indexingEmbeddingBatchSize }
+    )
+  : undefined;
+const deepIndexer = new DeepIndexer(
+  repository,
+  new FileSystemSourceFileReader(),
+  new LineChunker(),
+  vectorIndexer
+);
 const worker = createQuickIndexWorker(config, quickIndexer);
 const deepWorker = createDeepIndexWorker(config, deepIndexer);
 

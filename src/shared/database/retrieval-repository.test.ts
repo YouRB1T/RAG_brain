@@ -24,35 +24,21 @@ class FakeRetrievalClient implements RetrievalQueryClient {
     if (text.includes('WHERE chunks.project_id = $1') && text.includes('chunks.id = $2')) {
       return {
         rows: [
-          {
-            id: 'chunk_1',
-            project_id: 'project_123',
-            file_id: 'file_1',
-            file_path: 'src/index.ts',
-            language: 'typescript',
-            start_line: 1,
-            end_line: 3,
-            text_content: 'function router() {}',
-            chunk_hash: 'b'.repeat(64)
-          }
+          createChunkRow('chunk_1', 'src/index.ts')
         ] as T[]
+      };
+    }
+
+    if (text.includes('chunks.id = ANY')) {
+      return {
+        rows: [createChunkRow('chunk_b', 'src/b.ts'), createChunkRow('chunk_a', 'src/a.ts')] as T[]
       };
     }
 
     if (text.includes('ILIKE')) {
       return {
         rows: [
-          {
-            id: 'chunk_1',
-            project_id: 'project_123',
-            file_id: 'file_1',
-            file_path: 'src/index.ts',
-            language: 'typescript',
-            start_line: 1,
-            end_line: 3,
-            text_content: 'function router() {}',
-            chunk_hash: 'b'.repeat(64)
-          }
+          createChunkRow('chunk_1', 'src/index.ts')
         ] as T[]
       };
     }
@@ -113,4 +99,31 @@ describe('RetrievalRepository', () => {
     });
     expect(client.queries.some((query) => query.params?.includes('%router%'))).toBe(true);
   });
+
+  it('gets chunks by ids in the requested vector result order', async () => {
+    const client = new FakeRetrievalClient();
+    const repository = new RetrievalRepository(client);
+
+    const chunks = await repository.getChunksByIds({
+      projectId: 'project_123',
+      chunkIds: ['chunk_a', 'chunk_b']
+    });
+
+    expect(chunks.map((chunk) => chunk.id)).toEqual(['chunk_a', 'chunk_b']);
+    expect(client.queries[0]?.params).toEqual(['project_123', ['chunk_a', 'chunk_b']]);
+  });
 });
+
+function createChunkRow(id: string, filePath: string) {
+  return {
+    id,
+    project_id: 'project_123',
+    file_id: 'file_1',
+    file_path: filePath,
+    language: 'typescript',
+    start_line: 1,
+    end_line: 3,
+    text_content: 'function router() {}',
+    chunk_hash: 'b'.repeat(64)
+  };
+}

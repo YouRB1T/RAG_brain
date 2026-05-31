@@ -61,6 +61,8 @@ Adds:
 
 ### Slice 5: GLM Embeddings And Qdrant
 
+Status: completed.
+
 Adds:
 
 - embedding-service GLM provider;

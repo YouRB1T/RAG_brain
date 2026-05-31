@@ -6,6 +6,7 @@ import type {
   LexicalSearchResult,
   ProjectFilesResult
 } from '../../shared/database/retrieval-repository.js';
+import type { HybridQueryResult } from './hybrid-retriever.js';
 
 export type RetrievalProjectRepository = {
   listProjectFiles(projectId: string): Promise<ProjectFilesResult>;
@@ -13,8 +14,13 @@ export type RetrievalProjectRepository = {
   lexicalSearch(input: { projectId: string; query: string; limit: number }): Promise<LexicalSearchResult>;
 };
 
+export type RetrievalQueryService = {
+  queryProject(input: { projectId: string; query: string; limit: number }): Promise<LexicalSearchResult | HybridQueryResult>;
+};
+
 export type CreateRetrievalServiceAppOptions = {
   repository: RetrievalProjectRepository;
+  queryService?: RetrievalQueryService;
   env?: NodeJS.ProcessEnv;
 };
 
@@ -60,7 +66,10 @@ export function createRetrievalServiceApp(options: CreateRetrievalServiceAppOpti
       });
     }
 
-    return options.repository.lexicalSearch({
+    return (options.queryService ?? {
+      queryProject: (input: { projectId: string; query: string; limit: number }) =>
+        options.repository.lexicalSearch(input)
+    }).queryProject({
       projectId: params.projectId,
       query: parsed.data.query,
       limit: parsed.data.limit

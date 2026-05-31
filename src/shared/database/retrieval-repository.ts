@@ -120,6 +120,36 @@ WHERE chunks.project_id = $1 AND chunks.id = $2
     return row ? mapChunkRow(row) : null;
   }
 
+  public async getChunksByIds(input: { projectId: string; chunkIds: string[] }): Promise<ChunkDetail[]> {
+    if (input.chunkIds.length === 0) {
+      return [];
+    }
+
+    const result = await this.client.query<ChunkRow>(
+      `
+SELECT
+  chunks.id,
+  chunks.project_id,
+  chunks.file_id,
+  files.path AS file_path,
+  files.language,
+  chunks.start_line,
+  chunks.end_line,
+  chunks.text_content,
+  chunks.chunk_hash
+FROM chunks
+JOIN files ON files.id = chunks.file_id
+WHERE chunks.project_id = $1 AND chunks.id = ANY($2::text[])
+`,
+      [input.projectId, input.chunkIds]
+    );
+    const chunkById = new Map(result.rows.map((row) => [row.id, mapChunkRow(row)]));
+
+    return input.chunkIds
+      .map((chunkId) => chunkById.get(chunkId))
+      .filter((chunk): chunk is ChunkDetail => Boolean(chunk));
+  }
+
   public async lexicalSearch(input: LexicalSearchInput): Promise<LexicalSearchResult> {
     const limit = Math.max(1, Math.min(input.limit, 50));
     const result = await this.client.query<ChunkRow>(

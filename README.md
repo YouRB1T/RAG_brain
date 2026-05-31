@@ -78,7 +78,8 @@ Fetch a chunk by id:
 curl http://localhost:4000/api/projects/project_ID/chunks/chunk_ID
 ```
 
-Current limitation: embeddings, Qdrant upsert, vector search, hybrid reranking, and report generation are still planned. Retrieval is lexical-only until the GLM/Qdrant slice lands.
+Current limitation: report generation and the frontend are still planned.
+When `GLM_API_KEY` is configured, deep indexing also embeds chunks through embedding-service, upserts vectors into Qdrant, and retrieval-service returns hybrid lexical/vector results. Without `GLM_API_KEY`, indexing and querying continue in lexical-only mode.
 
 ## Local Node Commands
 

@@ -87,7 +87,9 @@ Implemented:
 - Quick indexer scans source snapshots, skips heavy generated folders, hashes discovered files, and writes file metadata to Postgres.
 - Quick index completion marks the quick job completed and moves the project to `deep-indexing`.
 - Deep indexer reads quick-indexed files, builds stable line-aware chunks, stores chunk metadata/text in Postgres, and marks the project `ready`.
-- Retrieval-service exposes internal lexical project retrieval over indexed chunk text.
+- Embedding-service exposes internal GLM `embedding-3` embeddings API.
+- Deep indexer can embed chunks and upsert compact vector payloads into Qdrant when `GLM_API_KEY` is configured.
+- Retrieval-service exposes lexical retrieval and can merge vector matches from Qdrant into hybrid results when embeddings are configured.
 - API gateway exposes files, chunks, and lexical query routes backed by retrieval-service.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Postgres migration `002_chunk_text_content` stores MVP chunk text in the chunks table.
@@ -109,6 +111,8 @@ Important files:
 - `src/services/api-gateway/import-client.ts`
 - `src/services/api-gateway/orchestrator-client.ts`
 - `src/services/api-gateway/retrieval-client.ts`
+- `src/services/embedding-service/app.ts`
+- `src/services/embedding-service/glm-embedding-provider.ts`
 - `src/services/import-service/app.ts`
 - `src/services/import-service/git-snapshotter.ts`
 - `src/services/import-service/zip-snapshotter.ts`
@@ -116,28 +120,30 @@ Important files:
 - `src/services/orchestrator-service/app.ts`
 - `src/services/indexer-service/project-scanner.ts`
 - `src/services/indexer-service/quick-indexer.ts`
+- `src/services/indexer-service/chunk-vector-indexer.ts`
 - `src/services/indexer-service/deep-indexer.ts`
 - `src/services/indexer-service/line-chunker.ts`
 - `src/services/indexer-service/indexing-worker.ts`
 - `src/services/retrieval-service/app.ts`
+- `src/services/retrieval-service/hybrid-retriever.ts`
 - `src/shared/database/job-repository.ts`
 - `src/shared/database/indexer-repository.ts`
 - `src/shared/database/retrieval-repository.ts`
+- `src/shared/embedding/embedding-client.ts`
 - `src/shared/queue/indexing-queue.ts`
+- `src/shared/vector/qdrant-vector-store.ts`
 - `src/cli/service-entrypoints.ts`
 - `src/services/internal-service.ts`
 
 ## Verification Snapshot
 
-Last verified during deep chunking and lexical retrieval slice:
+Last verified during GLM embeddings and Qdrant slice:
 
-- Focused RED check for quick/deep ordering failed as expected before implementation:
-  - `npm test -- src/shared/database/job-repository.test.ts src/services/orchestrator-service/app.test.ts src/services/indexer-service/quick-indexer.test.ts src/shared/database/indexer-repository.test.ts`
-  - failed because deep jobs were still queued immediately, quick-index did not queue waiting deep jobs, and `queueWaitingDeepIndexJobs` did not exist.
-- Focused GREEN check after implementation:
-  - `npm test -- src/shared/database/job-repository.test.ts src/services/orchestrator-service/app.test.ts src/services/indexer-service/quick-indexer.test.ts src/shared/database/indexer-repository.test.ts src/services/indexer-service/indexing-worker.test.ts`
-  - passed, 5 test files, 15 tests.
-- `npm test`: passed, 23 test files, 56 tests.
+- Focused RED checks failed as expected before implementation for missing embedding provider/app/client, Qdrant vector store, chunk vector indexer, hybrid retriever, fallback behavior, and config fields.
+- Focused GREEN check:
+  - `npm test -- src/services/embedding-service/glm-embedding-provider.test.ts src/services/embedding-service/app.test.ts src/shared/embedding/embedding-client.test.ts src/shared/vector/qdrant-vector-store.test.ts src/services/retrieval-service/hybrid-retriever.test.ts src/services/indexer-service/chunk-vector-indexer.test.ts src/services/indexer-service/deep-indexer.test.ts src/shared/config.test.ts src/shared/database/retrieval-repository.test.ts`
+  - passed, 9 test files, 22 tests.
+- `npm test`: passed, 29 test files, 69 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
 - `git diff --check`: passed, with Git CRLF working-copy warnings only.
@@ -159,19 +165,21 @@ Known note:
 - Keep deep-index jobs in `waiting` until quick-index has saved file metadata; then quick-index queues the deep job.
 - Keep Qdrant focused on vectors and compact payloads; full chunk text should live in Postgres or object storage.
 - Store chunk text in Postgres for the MVP lexical retrieval path; later slices can move large text blobs to object storage if needed.
+- Enable vector indexing and hybrid retrieval only when `GLM_API_KEY` is configured; otherwise preserve lexical-only local development.
+- If embedding or Qdrant lookup fails during retrieval, fall back to lexical results instead of failing the project query.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: GLM embeddings and Qdrant.
+Recommended next step: report generation.
 
 The slice should add:
 
-- GLM `embedding-3` provider in embedding-service;
-- Qdrant collection management;
-- vector upsert for indexed chunks;
-- vector query and hybrid retrieval merge.
+- report job creation;
+- report-service evidence retrieval;
+- markdown/evidence artifact storage;
+- API gateway report routes.
 
 ## Context Log
 
@@ -209,3 +217,6 @@ The slice should add:
 - Added Postgres chunk text storage and lexical retrieval repository/service.
 - Wired API gateway files, chunk detail, and lexical query routes to retrieval-service.
 - Changed indexing orchestration so deep-index jobs wait until quick-index has saved file metadata, then quick-index queues them.
+- Added GLM embedding-service internal API.
+- Added chunk vector indexing through embedding-service and Qdrant.
+- Added hybrid retrieval merge with lexical fallback when embeddings or Qdrant are unavailable.

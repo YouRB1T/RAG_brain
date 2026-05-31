@@ -23,12 +23,24 @@ describe('loadServiceConfig', () => {
     const config = loadServiceConfig('api-gateway', {
       IMPORT_SERVICE_URL: 'http://import:4010',
       ORCHESTRATOR_SERVICE_URL: 'http://orchestrator:4020',
-      RETRIEVAL_SERVICE_URL: 'http://retrieval:4050'
+      RETRIEVAL_SERVICE_URL: 'http://retrieval:4050',
+      EMBEDDING_SERVICE_URL: 'http://embedding:4040'
     });
 
     expect(config.importServiceUrl).toBe('http://import:4010');
     expect(config.orchestratorServiceUrl).toBe('http://orchestrator:4020');
     expect(config.retrievalServiceUrl).toBe('http://retrieval:4050');
+    expect(config.embeddingServiceUrl).toBe('http://embedding:4040');
+  });
+
+  it('loads Qdrant collection and embedding batch settings', () => {
+    const config = loadServiceConfig('indexer-service', {
+      QDRANT_COLLECTION_NAME: 'custom_chunks',
+      INDEXING_EMBEDDING_BATCH_SIZE: '16'
+    });
+
+    expect(config.qdrantCollectionName).toBe('custom_chunks');
+    expect(config.indexingEmbeddingBatchSize).toBe(16);
   });
 
   it('marks GLM as configured without exposing the key', () => {

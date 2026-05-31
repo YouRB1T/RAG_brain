@@ -50,6 +50,23 @@ class FakeReader implements SourceFileReader {
   }
 }
 
+class FakeVectorIndexer {
+  public readonly calls: Array<{ projectId: string; fileCount: number; chunkCount: number }> = [];
+
+  public async indexChunks(input: {
+    projectId: string;
+    files: IndexedProjectFile[];
+    chunks: DeepIndexedChunk[];
+  }): Promise<{ indexedChunkCount: number }> {
+    this.calls.push({
+      projectId: input.projectId,
+      fileCount: input.files.length,
+      chunkCount: input.chunks.length
+    });
+    return { indexedChunkCount: input.chunks.length };
+  }
+}
+
 describe('DeepIndexer', () => {
   it('reads quick-indexed files, chunks text, and stores deep index records', async () => {
     const repository = new FakeRepository();
@@ -68,6 +85,33 @@ describe('DeepIndexer', () => {
     expect(repository.savedChunks.map((chunk) => [chunk.fileId, chunk.startLine, chunk.endLine, chunk.text])).toEqual([
       ['file_1', 1, 2, 'one\ntwo'],
       ['file_1', 3, 3, 'three']
+    ]);
+  });
+
+  it('indexes chunk vectors after storing deep index records', async () => {
+    const repository = new FakeRepository();
+    const reader = new FakeReader();
+    const vectorIndexer = new FakeVectorIndexer();
+    const indexer = new DeepIndexer(
+      repository,
+      reader,
+      new LineChunker({ maxLinesPerChunk: 2 }),
+      vectorIndexer
+    );
+
+    await indexer.run({
+      projectId: 'project_123',
+      jobId: 'job_deep',
+      snapshotPath: '/data/storage/projects/project_123/source'
+    });
+
+    expect(repository.events).toEqual(['running:job_deep', 'list:project_123', 'saved:project_123:2']);
+    expect(vectorIndexer.calls).toEqual([
+      {
+        projectId: 'project_123',
+        fileCount: 1,
+        chunkCount: 2
+      }
     ]);
   });
 

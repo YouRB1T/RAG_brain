@@ -31,7 +31,7 @@ export type ProjectQueryInput = {
 
 export type ProjectQueryResult = {
   projectId: string;
-  mode: 'lexical';
+  mode: 'lexical' | 'hybrid';
   results: Array<{
     chunkId: string;
     fileId: string;
@@ -41,6 +41,7 @@ export type ProjectQueryResult = {
     endLine: number;
     text: string;
     score: number;
+    source?: 'lexical' | 'vector' | 'hybrid';
   }>;
 };
 

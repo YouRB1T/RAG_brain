@@ -19,6 +19,9 @@ export type ServiceConfig = {
   importServiceUrl: string;
   orchestratorServiceUrl: string;
   retrievalServiceUrl: string;
+  embeddingServiceUrl: string;
+  qdrantCollectionName: string;
+  indexingEmbeddingBatchSize: number;
 };
 
 type Env = Record<string, string | undefined>;
@@ -37,6 +40,9 @@ const defaultConfig: {
   importServiceUrl: string;
   orchestratorServiceUrl: string;
   retrievalServiceUrl: string;
+  embeddingServiceUrl: string;
+  qdrantCollectionName: string;
+  indexingEmbeddingBatchSize: number;
 } = {
   host: '0.0.0.0',
   nodeEnv: 'development',
@@ -50,7 +56,10 @@ const defaultConfig: {
   glmEmbeddingDimensions: 512,
   importServiceUrl: 'http://localhost:4010',
   orchestratorServiceUrl: 'http://localhost:4020',
-  retrievalServiceUrl: 'http://localhost:4050'
+  retrievalServiceUrl: 'http://localhost:4050',
+  embeddingServiceUrl: 'http://localhost:4040',
+  qdrantCollectionName: 'vibe_chunks',
+  indexingEmbeddingBatchSize: 64
 };
 
 export function loadServiceConfig(serviceName: ServiceName, env: Env = process.env): ServiceConfig {
@@ -77,7 +86,14 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
     glmApiKeyConfigured: Boolean(env.GLM_API_KEY?.trim()),
     importServiceUrl: env.IMPORT_SERVICE_URL ?? defaultConfig.importServiceUrl,
     orchestratorServiceUrl: env.ORCHESTRATOR_SERVICE_URL ?? defaultConfig.orchestratorServiceUrl,
-    retrievalServiceUrl: env.RETRIEVAL_SERVICE_URL ?? defaultConfig.retrievalServiceUrl
+    retrievalServiceUrl: env.RETRIEVAL_SERVICE_URL ?? defaultConfig.retrievalServiceUrl,
+    embeddingServiceUrl: env.EMBEDDING_SERVICE_URL ?? defaultConfig.embeddingServiceUrl,
+    qdrantCollectionName: env.QDRANT_COLLECTION_NAME ?? defaultConfig.qdrantCollectionName,
+    indexingEmbeddingBatchSize: parsePositiveInteger(
+      env.INDEXING_EMBEDDING_BATCH_SIZE,
+      'INDEXING_EMBEDDING_BATCH_SIZE',
+      defaultConfig.indexingEmbeddingBatchSize
+    )
   };
 }
 
@@ -101,6 +117,19 @@ function parsePort(value: string | undefined, key: string, fallback: number): nu
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
     throw new Error(`${key} must be a valid port`);
+  }
+
+  return parsed;
+}
+
+function parsePositiveInteger(value: string | undefined, key: string, fallback: number): number {
+  if (value === undefined || value === '') {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`${key} must be a positive integer`);
   }
 
   return parsed;
