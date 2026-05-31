@@ -35,14 +35,20 @@ describe('loadServiceConfig', () => {
     expect(config.reportServiceUrl).toBe('http://report:4060');
   });
 
-  it('loads Qdrant collection and embedding batch settings', () => {
+  it('loads Qdrant collection and indexing hardening settings', () => {
     const config = loadServiceConfig('indexer-service', {
       QDRANT_COLLECTION_NAME: 'custom_chunks',
-      INDEXING_EMBEDDING_BATCH_SIZE: '16'
+      INDEXING_EMBEDDING_BATCH_SIZE: '16',
+      INDEXING_MAX_FILE_SIZE_BYTES: '128',
+      INDEXING_MAX_LINES_PER_CHUNK: '12',
+      INDEXING_MAX_CHARS_PER_CHUNK: '512'
     });
 
     expect(config.qdrantCollectionName).toBe('custom_chunks');
     expect(config.indexingEmbeddingBatchSize).toBe(16);
+    expect(config.indexingMaxFileSizeBytes).toBe(128);
+    expect(config.indexingMaxLinesPerChunk).toBe(12);
+    expect(config.indexingMaxCharsPerChunk).toBe(512);
   });
 
   it('marks GLM as configured without exposing the key', () => {

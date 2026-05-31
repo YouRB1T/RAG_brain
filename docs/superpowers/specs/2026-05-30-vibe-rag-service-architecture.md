@@ -19,7 +19,7 @@ skinparam shadowing false
 
 actor User
 
-component "Web Frontend\nReact + Vite" as Frontend
+component "Web Frontend\nVite TypeScript" as Frontend
 component "API Gateway / BFF\nFastify" as Gateway
 
 component "Import Service" as Import
@@ -167,6 +167,7 @@ Responsibilities:
 - generate `overview.md`, `architecture.md`, `entrypoints.md`, `data-flow.md`, `important-files.md`, `unknowns.md`, and `evidence.json`;
 - use only the Retrieval Service as project context;
 - cite retrieved chunks for important claims;
+- use deterministic local prose for the MVP and leave GLM-authored prose as a later provider upgrade;
 - write reports to object storage;
 - update report records in Postgres.
 
@@ -304,7 +305,7 @@ participant "API Gateway" as API
 participant "Report Service" as Report
 queue "Job Queue" as Queue
 participant "Retrieval Service" as Retrieval
-participant "GLM Chat" as GLM
+participant "Report Generator\nlocal now, GLM later" as Generator
 database "Postgres" as PG
 collections "Object Storage" as Store
 
@@ -319,8 +320,8 @@ Queue -> Report: Run report job
 Report -> Retrieval: Retrieve overview evidence
 Report -> Retrieval: Retrieve architecture evidence
 Report -> Retrieval: Retrieve entrypoint evidence
-Report -> GLM: Generate sections from retrieved evidence
-GLM -> Report: Markdown sections
+Report -> Generator: Generate sections from retrieved evidence
+Generator -> Report: Markdown sections
 Report -> Store: Write report artifacts
 Report -> PG: Save report status and artifact paths
 FE -> API: GET /api/projects/:id/report

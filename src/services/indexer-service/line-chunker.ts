@@ -18,13 +18,16 @@ export type TextChunk = {
 
 export type LineChunkerOptions = {
   maxLinesPerChunk?: number;
+  maxCharsPerChunk?: number;
 };
 
 export class LineChunker {
   private readonly maxLinesPerChunk: number;
+  private readonly maxCharsPerChunk: number;
 
   public constructor(options: LineChunkerOptions = {}) {
     this.maxLinesPerChunk = options.maxLinesPerChunk ?? 80;
+    this.maxCharsPerChunk = options.maxCharsPerChunk ?? 16_000;
   }
 
   public chunkFile(input: ChunkFileInput): TextChunk[] {
@@ -34,31 +37,69 @@ export class LineChunker {
     }
 
     const chunks: TextChunk[] = [];
-    for (let startIndex = 0; startIndex < lines.length; startIndex += this.maxLinesPerChunk) {
-      const chunkLines = lines.slice(startIndex, startIndex + this.maxLinesPerChunk);
-      if (chunkLines.length === 0) {
+    let currentLines: string[] = [];
+    let currentStartLine = 1;
+    let currentTextLength = 0;
+
+    const flushCurrent = (endLine: number) => {
+      if (currentLines.length === 0) {
+        return;
+      }
+
+      chunks.push(createChunk(input, currentStartLine, endLine, currentLines.join('\n')));
+      currentLines = [];
+      currentTextLength = 0;
+    };
+
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+      const line = lines[lineIndex] ?? '';
+      const lineNumber = lineIndex + 1;
+
+      if (line.length > this.maxCharsPerChunk) {
+        flushCurrent(lineNumber - 1);
+        for (let offset = 0; offset < line.length; offset += this.maxCharsPerChunk) {
+          chunks.push(
+            createChunk(input, lineNumber, lineNumber, line.slice(offset, offset + this.maxCharsPerChunk))
+          );
+        }
         continue;
       }
 
-      const startLine = startIndex + 1;
-      const endLine = startIndex + chunkLines.length;
-      const text = chunkLines.join('\n');
-      const chunkHash = createHash('sha256').update(text).digest('hex');
-      const idHash = createHash('sha256')
-        .update(`${input.projectId}:${input.fileId}:${startLine}:${endLine}:${chunkHash}`)
-        .digest('hex');
+      const nextTextLength = currentLines.length === 0 ? line.length : currentTextLength + 1 + line.length;
+      if (
+        currentLines.length > 0 &&
+        (currentLines.length >= this.maxLinesPerChunk || nextTextLength > this.maxCharsPerChunk)
+      ) {
+        flushCurrent(lineNumber - 1);
+      }
 
-      chunks.push({
-        id: `chunk_${idHash.slice(0, 32)}`,
-        projectId: input.projectId,
-        fileId: input.fileId,
-        chunkHash,
-        startLine,
-        endLine,
-        text
-      });
+      if (currentLines.length === 0) {
+        currentStartLine = lineNumber;
+        currentTextLength = line.length;
+      } else {
+        currentTextLength += 1 + line.length;
+      }
+      currentLines.push(line);
     }
 
+    flushCurrent(lines.length);
     return chunks;
   }
+}
+
+function createChunk(input: ChunkFileInput, startLine: number, endLine: number, text: string): TextChunk {
+  const chunkHash = createHash('sha256').update(text).digest('hex');
+  const idHash = createHash('sha256')
+    .update(`${input.projectId}:${input.fileId}:${startLine}:${endLine}:${chunkHash}`)
+    .digest('hex');
+
+  return {
+    id: `chunk_${idHash.slice(0, 32)}`,
+    projectId: input.projectId,
+    fileId: input.fileId,
+    chunkHash,
+    startLine,
+    endLine,
+    text
+  };
 }

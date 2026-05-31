@@ -154,7 +154,43 @@ RETURNING id, type, status, payload, created_at
 SELECT id, path, language
 FROM files
 WHERE project_id = $1
-ORDER BY path ASC
+ORDER BY
+  CASE
+    WHEN lower(path) LIKE 'readme.%' THEN 0
+    WHEN lower(path) LIKE '%/readme.%' THEN 0
+    WHEN lower(path) IN (
+      'package.json',
+      'tsconfig.json',
+      'jsconfig.json',
+      'docker-compose.yml',
+      'docker-compose.yaml',
+      'vite.config.ts',
+      'vite.config.js',
+      'next.config.js',
+      'next.config.mjs',
+      'nuxt.config.ts',
+      'pyproject.toml',
+      'cargo.toml',
+      'go.mod'
+    ) THEN 1
+    WHEN lower(path) LIKE '%.config.ts'
+      OR lower(path) LIKE '%.config.js'
+      OR lower(path) LIKE '%.config.mjs'
+      OR lower(path) LIKE '%.config.cjs' THEN 1
+    WHEN lower(path) LIKE '%/main.%'
+      OR lower(path) LIKE '%/index.%'
+      OR lower(path) LIKE '%/app.%'
+      OR lower(path) LIKE '%/server.%'
+      OR lower(path) LIKE 'main.%'
+      OR lower(path) LIKE 'index.%'
+      OR lower(path) LIKE 'app.%'
+      OR lower(path) LIKE 'server.%' THEN 2
+    WHEN lower(path) LIKE '%/routes/%'
+      OR lower(path) LIKE '%route%' THEN 3
+    WHEN lower(path) LIKE 'src/%' THEN 4
+    ELSE 5
+  END,
+  path ASC
 `,
       [projectId]
     );

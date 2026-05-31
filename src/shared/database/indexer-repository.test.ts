@@ -102,6 +102,11 @@ describe('IndexerRepository', () => {
         language: 'typescript'
       }
     ]);
+    expect(
+      client.queries.some(
+        (query) => query.text.includes('CASE') && query.text.toLowerCase().includes('readme')
+      )
+    ).toBe(true);
     expect(client.queries.some((query) => query.text.includes('DELETE FROM chunks'))).toBe(true);
     expect(client.queries.some((query) => query.text.includes('INSERT INTO chunks'))).toBe(true);
     expect(client.queries.some((query) => query.text.includes('text_content'))).toBe(true);

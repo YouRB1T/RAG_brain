@@ -15,7 +15,9 @@ import { createDeepIndexWorker, createQuickIndexWorker } from './indexing-worker
 const config = loadServiceConfig('indexer-service');
 const app = createInternalServiceApp('indexer-service');
 const pool = createPostgresPool(config);
-const scanner = new FileSystemProjectScanner();
+const scanner = new FileSystemProjectScanner({
+  maxFileSizeBytes: config.indexingMaxFileSizeBytes
+});
 const repository = new IndexerRepository(pool);
 const queuePublisher = new BullMqIndexingQueuePublisher(config);
 const quickIndexer = new QuickIndexer(scanner, repository, queuePublisher);
@@ -32,7 +34,10 @@ const vectorIndexer = config.glmApiKeyConfigured
 const deepIndexer = new DeepIndexer(
   repository,
   new FileSystemSourceFileReader(),
-  new LineChunker(),
+  new LineChunker({
+    maxLinesPerChunk: config.indexingMaxLinesPerChunk,
+    maxCharsPerChunk: config.indexingMaxCharsPerChunk
+  }),
   vectorIndexer
 );
 const worker = createQuickIndexWorker(config, quickIndexer);

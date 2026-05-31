@@ -95,6 +95,11 @@ Implemented:
 - API gateway exposes report create/read routes backed by report-service.
 - Frontend Vite app provides zip/Git import, project status, Ask Project, indexed files, and report controls.
 - Docker Compose includes a frontend service served through Nginx on port `3000`.
+- Docker Compose loads `.env.example` plus optional local `.env` so secrets such as `GLM_API_KEY` can stay out of tracked files.
+- Large-project scanner skips common generated/vendor folders, lockfiles, binary/media/archive files, source maps, minified assets, and files above `INDEXING_MAX_FILE_SIZE_BYTES`.
+- Quick/deep indexing prioritizes README, package/config, source entrypoint, route, then remaining source files.
+- Line chunking enforces both line and character budgets so long generated lines do not create oversized embedding chunks.
+- Indexing hardening knobs are exposed through `.env.example`.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Postgres migration `002_chunk_text_content` stores MVP chunk text in the chunks table.
 - Postgres migration `003_report_artifacts` stores report artifacts and evidence.
@@ -154,19 +159,32 @@ Important files:
 
 ## Verification Snapshot
 
-Last verified during frontend slice:
+Last verified during MVP completion smoke:
 
-- Frontend concept generated with Image Gen:
+- TDD RED for hardening:
+  - `npm test -- project-scanner line-chunker config indexer-repository`: failed for missing scanner limits/priority, chunk char budget, config fields, and SQL priority ordering.
+- Focused GREEN:
+  - `npm test -- project-scanner line-chunker config indexer-repository`: passed, 4 test files, 15 tests.
+- Full test/build/config gate:
+  - `npm test`: passed, 34 test files, 81 tests.
+  - `npm run build`: passed.
+  - `npm run frontend:build`: passed.
+- `docker compose config`: passed.
+- `docker compose config` after adding optional local `.env`: passed.
+- Docker runtime smoke:
+  - `docker compose up --build -d`: passed.
+  - `GET http://localhost:4000/api/health`: 200.
+  - `GET http://localhost:3000`: 200.
+  - `docker compose ps`: app services, Postgres, Redis, and Qdrant were up; Postgres was healthy.
+  - Zip import smoke project `project_ea4b5be9-8f96-4dc8-bae0-0b1e50766a45`: reached `ready` with 2 completed jobs.
+  - Query smoke for `hello smoke`: lexical result returned `src/index.js`.
+  - Report smoke: report completed with overview, unknowns, entrypoints, architecture, and important files artifacts.
+  - `docker compose down`: passed, containers stopped without deleting volumes.
+- Frontend concept generated with Image Gen during the frontend slice:
   - `C:\Users\Dont_use_user\.codex\generated_images\019e796a-439b-72b0-9107-21b18f872c8b\ig_04083dd2aeaa97e5016a1c5953a1c881919a4a06ca4b7972db.png`
-- `npm run frontend:build`: passed.
-- Headless Chrome visual checks:
+- Headless Chrome visual checks from the frontend slice:
   - desktop viewport `1440x1000`: loaded frontend and showed the usable dashboard;
   - mobile viewport `390x900`: loaded frontend, stacked layout, no primary controls clipped after CSS fix.
-- `npm test`: passed, 34 test files, 79 tests.
-- `npm run build`: passed.
-- `docker compose config`: passed.
-- `git diff --check`: passed, with Git CRLF working-copy warnings only.
-- Docker runtime smoke was not rerun in this slice. A previous attempt failed because Docker Desktop/daemon was not running on the machine, so containers could not be started.
 
 Known note:
 
@@ -189,18 +207,16 @@ Known note:
 - Store MVP report artifacts in Postgres JSONB; object storage can take over later for larger generated files.
 - Report generation is deterministic and evidence-first for now; GLM-authored prose can be added after the core report workflow is stable.
 - Implement the first frontend as a Vite TypeScript app without adding network-installed React dependencies; it remains embeddable and can be migrated to React components later.
+- Keep scanner limits conservative by default: skip files above 1 MiB and avoid generated/vendor/binary artifacts before hashing.
+- Order quick and deep index work toward high-signal project context first: README, package/config, entrypoints, routes, then the rest.
+- Keep chunk IDs stable by including project id, file id, line range, and chunk hash; character-budget splits preserve the same stable-id rule.
+- Keep local secrets in optional `.env`; tracked `.env.example` remains a runnable default template.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: large project hardening and runtime smoke.
-
-The slice should add:
-
-- stronger scanner limits and prioritization;
-- embedding/upsert backpressure documentation;
-- final Docker runtime smoke when Docker Desktop is available.
+Recommended next step: choose between hosted deployment prep, GLM-authored report prose, local embedding provider, or the first collaboration/conflict workflow.
 
 ## Context Log
 
@@ -243,3 +259,4 @@ The slice should add:
 - Added hybrid retrieval merge with lexical fallback when embeddings or Qdrant are unavailable.
 - Added report artifact schema, report-service API, BullMQ report worker, evidence report generator, and API gateway report routes.
 - Added Vite frontend dashboard and Docker Compose frontend service.
+- Added large-project scanner hardening, indexing priority ordering, char-budget chunking, env knobs, and final Docker runtime smoke.

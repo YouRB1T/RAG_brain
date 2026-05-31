@@ -23,6 +23,9 @@ export type ServiceConfig = {
   reportServiceUrl: string;
   qdrantCollectionName: string;
   indexingEmbeddingBatchSize: number;
+  indexingMaxFileSizeBytes: number;
+  indexingMaxLinesPerChunk: number;
+  indexingMaxCharsPerChunk: number;
 };
 
 type Env = Record<string, string | undefined>;
@@ -45,6 +48,9 @@ const defaultConfig: {
   reportServiceUrl: string;
   qdrantCollectionName: string;
   indexingEmbeddingBatchSize: number;
+  indexingMaxFileSizeBytes: number;
+  indexingMaxLinesPerChunk: number;
+  indexingMaxCharsPerChunk: number;
 } = {
   host: '0.0.0.0',
   nodeEnv: 'development',
@@ -62,7 +68,10 @@ const defaultConfig: {
   embeddingServiceUrl: 'http://localhost:4040',
   reportServiceUrl: 'http://localhost:4060',
   qdrantCollectionName: 'vibe_chunks',
-  indexingEmbeddingBatchSize: 64
+  indexingEmbeddingBatchSize: 64,
+  indexingMaxFileSizeBytes: 1_048_576,
+  indexingMaxLinesPerChunk: 80,
+  indexingMaxCharsPerChunk: 16_000
 };
 
 export function loadServiceConfig(serviceName: ServiceName, env: Env = process.env): ServiceConfig {
@@ -97,6 +106,21 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
       env.INDEXING_EMBEDDING_BATCH_SIZE,
       'INDEXING_EMBEDDING_BATCH_SIZE',
       defaultConfig.indexingEmbeddingBatchSize
+    ),
+    indexingMaxFileSizeBytes: parsePositiveInteger(
+      env.INDEXING_MAX_FILE_SIZE_BYTES,
+      'INDEXING_MAX_FILE_SIZE_BYTES',
+      defaultConfig.indexingMaxFileSizeBytes
+    ),
+    indexingMaxLinesPerChunk: parsePositiveInteger(
+      env.INDEXING_MAX_LINES_PER_CHUNK,
+      'INDEXING_MAX_LINES_PER_CHUNK',
+      defaultConfig.indexingMaxLinesPerChunk
+    ),
+    indexingMaxCharsPerChunk: parsePositiveInteger(
+      env.INDEXING_MAX_CHARS_PER_CHUNK,
+      'INDEXING_MAX_CHARS_PER_CHUNK',
+      defaultConfig.indexingMaxCharsPerChunk
     )
   };
 }

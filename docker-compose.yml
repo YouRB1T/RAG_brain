@@ -1,8 +1,13 @@
+x-service-env: &service-env
+  - path: .env.example
+    required: true
+  - path: .env
+    required: false
+
 x-app-service: &app-service
   build:
     context: .
-  env_file:
-    - .env.example
+  env_file: *service-env
   depends_on:
     migrate:
       condition: service_completed_successfully
@@ -28,8 +33,7 @@ services:
     build:
       context: .
     command: npm run migrate:prod
-    env_file:
-      - .env.example
+    env_file: *service-env
     depends_on:
       postgres:
         condition: service_healthy

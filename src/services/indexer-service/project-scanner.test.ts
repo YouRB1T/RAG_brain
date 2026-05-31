@@ -37,4 +37,34 @@ describe('FileSystemProjectScanner', () => {
     ]);
     expect(files.every((file) => /^[a-f0-9]{64}$/.test(file.fileHash))).toBe(true);
   });
+
+  it('skips oversized and generated artifacts while prioritizing project context files', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'vibe-rag-scan-'));
+    await mkdir(join(root, 'src', 'routes'), { recursive: true });
+    await mkdir(join(root, 'src', 'components'), { recursive: true });
+    await mkdir(join(root, 'src', '__generated__'), { recursive: true });
+
+    await writeFile(join(root, 'README.md'), '# Example\n');
+    await writeFile(join(root, 'package.json'), '{"scripts":{}}\n');
+    await writeFile(join(root, 'tsconfig.json'), '{"compilerOptions":{}}\n');
+    await writeFile(join(root, 'src', 'routes', 'api.ts'), 'export const routes = [];\n');
+    await writeFile(join(root, 'src', 'main.ts'), 'bootstrap();\n');
+    await writeFile(join(root, 'src', 'components', 'view.ts'), 'export const view = true;\n');
+    await writeFile(join(root, 'src', 'large.ts'), 'x'.repeat(40));
+    await writeFile(join(root, 'src', 'app.min.js'), 'minified();\n');
+    await writeFile(join(root, 'src', '__generated__', 'client.ts'), 'export type Generated = string;\n');
+
+    const scanner = new FileSystemProjectScanner({ maxFileSizeBytes: 32 });
+
+    const files = await scanner.scan(root);
+
+    expect(files.map((file) => file.path)).toEqual([
+      'README.md',
+      'package.json',
+      'tsconfig.json',
+      'src/main.ts',
+      'src/routes/api.ts',
+      'src/components/view.ts'
+    ]);
+  });
 });

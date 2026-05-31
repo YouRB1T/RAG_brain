@@ -9,6 +9,8 @@ Requirements:
 - Docker Desktop or Docker Engine running;
 - Node.js 22 only if running services outside Docker.
 
+For local secrets, copy `.env.example` to `.env` and put overrides such as `GLM_API_KEY` there. Docker Compose loads `.env.example` first and optional `.env` second.
+
 Start the local stack:
 
 ```bash
@@ -32,6 +34,12 @@ Health check:
 
 ```bash
 curl http://localhost:4000/api/health
+```
+
+Open the local web UI:
+
+```powershell
+Start-Process http://localhost:3000
 ```
 
 Create a Git import project record:
@@ -80,6 +88,17 @@ curl http://localhost:4000/api/projects/project_ID/chunks/chunk_ID
 ```
 
 When `GLM_API_KEY` is configured, deep indexing also embeds chunks through embedding-service, upserts vectors into Qdrant, and retrieval-service returns hybrid lexical/vector results. Without `GLM_API_KEY`, indexing and querying continue in lexical-only mode.
+
+Large-project indexing controls live in `.env.example` and can be overridden in `.env`:
+
+```bash
+INDEXING_MAX_FILE_SIZE_BYTES=1048576
+INDEXING_MAX_LINES_PER_CHUNK=80
+INDEXING_MAX_CHARS_PER_CHUNK=16000
+INDEXING_EMBEDDING_BATCH_SIZE=64
+```
+
+The scanner skips common generated/vendor folders, lockfiles, binary/media/archive files, source maps, minified assets, and files above the size limit. It prioritizes README, package/config, entrypoint, and route files before the rest of `src`.
 
 Create a project report:
 
