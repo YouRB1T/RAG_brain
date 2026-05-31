@@ -72,6 +72,8 @@ Adds:
 
 ### Slice 6: Report Generation
 
+Status: completed.
+
 Adds:
 
 - report job creation;

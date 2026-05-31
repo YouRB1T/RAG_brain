@@ -20,6 +20,7 @@ export type ServiceConfig = {
   orchestratorServiceUrl: string;
   retrievalServiceUrl: string;
   embeddingServiceUrl: string;
+  reportServiceUrl: string;
   qdrantCollectionName: string;
   indexingEmbeddingBatchSize: number;
 };
@@ -41,6 +42,7 @@ const defaultConfig: {
   orchestratorServiceUrl: string;
   retrievalServiceUrl: string;
   embeddingServiceUrl: string;
+  reportServiceUrl: string;
   qdrantCollectionName: string;
   indexingEmbeddingBatchSize: number;
 } = {
@@ -58,6 +60,7 @@ const defaultConfig: {
   orchestratorServiceUrl: 'http://localhost:4020',
   retrievalServiceUrl: 'http://localhost:4050',
   embeddingServiceUrl: 'http://localhost:4040',
+  reportServiceUrl: 'http://localhost:4060',
   qdrantCollectionName: 'vibe_chunks',
   indexingEmbeddingBatchSize: 64
 };
@@ -88,6 +91,7 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
     orchestratorServiceUrl: env.ORCHESTRATOR_SERVICE_URL ?? defaultConfig.orchestratorServiceUrl,
     retrievalServiceUrl: env.RETRIEVAL_SERVICE_URL ?? defaultConfig.retrievalServiceUrl,
     embeddingServiceUrl: env.EMBEDDING_SERVICE_URL ?? defaultConfig.embeddingServiceUrl,
+    reportServiceUrl: env.REPORT_SERVICE_URL ?? defaultConfig.reportServiceUrl,
     qdrantCollectionName: env.QDRANT_COLLECTION_NAME ?? defaultConfig.qdrantCollectionName,
     indexingEmbeddingBatchSize: parsePositiveInteger(
       env.INDEXING_EMBEDDING_BATCH_SIZE,

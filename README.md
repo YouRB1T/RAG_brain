@@ -78,8 +78,20 @@ Fetch a chunk by id:
 curl http://localhost:4000/api/projects/project_ID/chunks/chunk_ID
 ```
 
-Current limitation: report generation and the frontend are still planned.
+Current limitation: the frontend is still planned.
 When `GLM_API_KEY` is configured, deep indexing also embeds chunks through embedding-service, upserts vectors into Qdrant, and retrieval-service returns hybrid lexical/vector results. Without `GLM_API_KEY`, indexing and querying continue in lexical-only mode.
+
+Create a project report:
+
+```bash
+curl -X POST http://localhost:4000/api/projects/project_ID/report
+```
+
+Read the latest report:
+
+```bash
+curl http://localhost:4000/api/projects/project_ID/report
+```
 
 ## Local Node Commands
 

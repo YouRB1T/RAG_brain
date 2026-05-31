@@ -14,6 +14,11 @@ import type {
   ProjectQueryResult,
   RetrievalServiceClient
 } from './retrieval-client.js';
+import type {
+  CreateReportResult,
+  ProjectReportResult,
+  ReportServiceClient
+} from './report-client.js';
 import { createApiGatewayApp } from './app.js';
 
 class FakeImportClient implements ImportServiceClient {
@@ -113,6 +118,34 @@ class FakeRetrievalClient implements RetrievalServiceClient {
           score: 1
         }
       ]
+    };
+  }
+}
+
+class FakeReportClient implements ReportServiceClient {
+  public readonly createdProjectIds: string[] = [];
+
+  public async createReport(projectId: string): Promise<CreateReportResult> {
+    this.createdProjectIds.push(projectId);
+    return {
+      projectId,
+      reportId: 'report_1',
+      status: 'queued'
+    };
+  }
+
+  public async getReport(projectId: string): Promise<ProjectReportResult | null> {
+    if (projectId === 'missing') {
+      return null;
+    }
+
+    return {
+      projectId,
+      reportId: 'report_1',
+      status: 'completed',
+      artifacts: { overviewMd: '# Overview' },
+      evidence: [{ chunkId: 'chunk_1' }],
+      errorMessage: null
     };
   }
 }
@@ -284,6 +317,45 @@ describe('api gateway app', () => {
     expect(missing.json()).toMatchObject({ error: 'not_found' });
     expect(invalid.statusCode).toBe(400);
     expect(invalid.json()).toMatchObject({ error: 'invalid_request' });
+  });
+
+  it('delegates report creation and reads to report-service', async () => {
+    const reportClient = new FakeReportClient();
+    const app = createApiGatewayApp({ reportClient });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/projects/project_123/report'
+    });
+    const latest = await app.inject({
+      method: 'GET',
+      url: '/api/projects/project_123/report'
+    });
+
+    expect(created.statusCode).toBe(202);
+    expect(created.json()).toMatchObject({
+      projectId: 'project_123',
+      reportId: 'report_1',
+      status: 'queued'
+    });
+    expect(reportClient.createdProjectIds).toEqual(['project_123']);
+    expect(latest.statusCode).toBe(200);
+    expect(latest.json()).toMatchObject({
+      status: 'completed',
+      artifacts: { overviewMd: '# Overview' }
+    });
+  });
+
+  it('returns 404 when a report is missing', async () => {
+    const app = createApiGatewayApp({ reportClient: new FakeReportClient() });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/projects/missing/report'
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({ error: 'not_found' });
   });
 });
 

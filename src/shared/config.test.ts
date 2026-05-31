@@ -24,13 +24,15 @@ describe('loadServiceConfig', () => {
       IMPORT_SERVICE_URL: 'http://import:4010',
       ORCHESTRATOR_SERVICE_URL: 'http://orchestrator:4020',
       RETRIEVAL_SERVICE_URL: 'http://retrieval:4050',
-      EMBEDDING_SERVICE_URL: 'http://embedding:4040'
+      EMBEDDING_SERVICE_URL: 'http://embedding:4040',
+      REPORT_SERVICE_URL: 'http://report:4060'
     });
 
     expect(config.importServiceUrl).toBe('http://import:4010');
     expect(config.orchestratorServiceUrl).toBe('http://orchestrator:4020');
     expect(config.retrievalServiceUrl).toBe('http://retrieval:4050');
     expect(config.embeddingServiceUrl).toBe('http://embedding:4040');
+    expect(config.reportServiceUrl).toBe('http://report:4060');
   });
 
   it('loads Qdrant collection and embedding batch settings', () => {

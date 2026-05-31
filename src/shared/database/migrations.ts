@@ -83,6 +83,24 @@ ON chunks (project_id);
 CREATE INDEX IF NOT EXISTS files_project_id_path_idx
 ON files (project_id, path);
 `
+  },
+  {
+    id: '003_report_artifacts',
+    sql: `
+CREATE TABLE IF NOT EXISTS reports (
+  id text PRIMARY KEY,
+  project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  status text NOT NULL,
+  artifacts jsonb NOT NULL DEFAULT '{}'::jsonb,
+  evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
+  error_message text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS reports_project_id_created_at_idx
+ON reports (project_id, created_at DESC);
+`
   }
 ];
 

@@ -49,4 +49,15 @@ describe('migrations', () => {
       )
     ).toBe(true);
   });
+
+  it('adds report artifact storage', () => {
+    expect(
+      migrations.some(
+        (migration) =>
+          migration.id === '003_report_artifacts' &&
+          migration.sql.includes('CREATE TABLE IF NOT EXISTS reports') &&
+          migration.sql.includes('artifacts jsonb')
+      )
+    ).toBe(true);
+  });
 });

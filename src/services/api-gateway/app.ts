@@ -12,6 +12,7 @@ import {
   HttpRetrievalServiceClient,
   type RetrievalServiceClient
 } from './retrieval-client.js';
+import { HttpReportServiceClient, type ReportServiceClient } from './report-client.js';
 
 type RouteStub = {
   method: 'GET' | 'POST';
@@ -20,9 +21,7 @@ type RouteStub = {
 };
 
 const routeStubs: RouteStub[] = [
-  { method: 'POST', path: '/api/projects/:projectId/index', endpoint: 'POST /api/projects/:projectId/index' },
-  { method: 'POST', path: '/api/projects/:projectId/report', endpoint: 'POST /api/projects/:projectId/report' },
-  { method: 'GET', path: '/api/projects/:projectId/report', endpoint: 'GET /api/projects/:projectId/report' }
+  { method: 'POST', path: '/api/projects/:projectId/index', endpoint: 'POST /api/projects/:projectId/index' }
 ];
 
 export type CreateApiGatewayAppOptions = {
@@ -30,6 +29,7 @@ export type CreateApiGatewayAppOptions = {
   importClient?: ImportServiceClient;
   orchestratorClient?: OrchestratorServiceClient;
   retrievalClient?: RetrievalServiceClient;
+  reportClient?: ReportServiceClient;
 };
 
 const gitImportBodySchema = z.object({
@@ -56,6 +56,7 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     options.orchestratorClient ?? new HttpOrchestratorServiceClient(config.orchestratorServiceUrl);
   const retrievalClient =
     options.retrievalClient ?? new HttpRetrievalServiceClient(config.retrievalServiceUrl);
+  const reportClient = options.reportClient ?? new HttpReportServiceClient(config.reportServiceUrl);
 
   app.get('/api/health', async () => buildHealthPayload(config));
 
@@ -131,6 +132,25 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
       query: parsed.data.query,
       limit: parsed.data.limit
     });
+  });
+
+  app.post('/api/projects/:projectId/report', async (request, reply) => {
+    const params = projectParamsSchema.parse(request.params);
+    const result = await reportClient.createReport(params.projectId);
+    return reply.status(202).send(result);
+  });
+
+  app.get('/api/projects/:projectId/report', async (request, reply) => {
+    const params = projectParamsSchema.parse(request.params);
+    const report = await reportClient.getReport(params.projectId);
+    if (!report) {
+      return reply.status(404).send({
+        error: 'not_found',
+        projectId: params.projectId
+      });
+    }
+
+    return report;
   });
 
   for (const route of routeStubs) {

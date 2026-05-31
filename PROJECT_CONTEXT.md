@@ -91,8 +91,11 @@ Implemented:
 - Deep indexer can embed chunks and upsert compact vector payloads into Qdrant when `GLM_API_KEY` is configured.
 - Retrieval-service exposes lexical retrieval and can merge vector matches from Qdrant into hybrid results when embeddings are configured.
 - API gateway exposes files, chunks, and lexical query routes backed by retrieval-service.
+- Report-service creates queued report jobs, runs a BullMQ report worker, retrieves evidence through retrieval-service, and stores markdown/evidence artifacts in Postgres.
+- API gateway exposes report create/read routes backed by report-service.
 - Postgres migration runner and initial schema for projects, imports, jobs, files, and chunks.
 - Postgres migration `002_chunk_text_content` stores MVP chunk text in the chunks table.
+- Postgres migration `003_report_artifacts` stores report artifacts and evidence.
 - Docker Compose topology for services, Postgres, Redis, Qdrant, and storage volume.
 - Docker Compose migration service initializes Postgres before app services start.
 - Docker image installs `git` so import-service can clone repositories inside the container.
@@ -111,6 +114,7 @@ Important files:
 - `src/services/api-gateway/import-client.ts`
 - `src/services/api-gateway/orchestrator-client.ts`
 - `src/services/api-gateway/retrieval-client.ts`
+- `src/services/api-gateway/report-client.ts`
 - `src/services/embedding-service/app.ts`
 - `src/services/embedding-service/glm-embedding-provider.ts`
 - `src/services/import-service/app.ts`
@@ -126,6 +130,12 @@ Important files:
 - `src/services/indexer-service/indexing-worker.ts`
 - `src/services/retrieval-service/app.ts`
 - `src/services/retrieval-service/hybrid-retriever.ts`
+- `src/services/report-service/app.ts`
+- `src/services/report-service/report-generator.ts`
+- `src/services/report-service/report-queue.ts`
+- `src/services/report-service/report-repository.ts`
+- `src/services/report-service/report-worker.ts`
+- `src/services/report-service/retrieval-client.ts`
 - `src/shared/database/job-repository.ts`
 - `src/shared/database/indexer-repository.ts`
 - `src/shared/database/retrieval-repository.ts`
@@ -137,13 +147,13 @@ Important files:
 
 ## Verification Snapshot
 
-Last verified during GLM embeddings and Qdrant slice:
+Last verified during report generation slice:
 
-- Focused RED checks failed as expected before implementation for missing embedding provider/app/client, Qdrant vector store, chunk vector indexer, hybrid retriever, fallback behavior, and config fields.
+- Focused RED checks failed as expected before implementation for missing report generator/repository/app/worker/client modules and report migration.
 - Focused GREEN check:
-  - `npm test -- src/services/embedding-service/glm-embedding-provider.test.ts src/services/embedding-service/app.test.ts src/shared/embedding/embedding-client.test.ts src/shared/vector/qdrant-vector-store.test.ts src/services/retrieval-service/hybrid-retriever.test.ts src/services/indexer-service/chunk-vector-indexer.test.ts src/services/indexer-service/deep-indexer.test.ts src/shared/config.test.ts src/shared/database/retrieval-repository.test.ts`
-  - passed, 9 test files, 22 tests.
-- `npm test`: passed, 29 test files, 69 tests.
+  - `npm test -- src/services/report-service/report-generator.test.ts src/services/report-service/report-repository.test.ts src/services/report-service/app.test.ts src/services/report-service/report-worker.test.ts src/services/api-gateway/report-client.test.ts src/shared/database/migrations.test.ts src/services/api-gateway/app.test.ts src/shared/config.test.ts`
+  - passed, 8 test files, 27 tests.
+- `npm test`: passed, 34 test files, 79 tests.
 - `npm run build`: passed.
 - `docker compose config`: passed.
 - `git diff --check`: passed, with Git CRLF working-copy warnings only.
@@ -167,19 +177,22 @@ Known note:
 - Store chunk text in Postgres for the MVP lexical retrieval path; later slices can move large text blobs to object storage if needed.
 - Enable vector indexing and hybrid retrieval only when `GLM_API_KEY` is configured; otherwise preserve lexical-only local development.
 - If embedding or Qdrant lookup fails during retrieval, fall back to lexical results instead of failing the project query.
+- Store MVP report artifacts in Postgres JSONB; object storage can take over later for larger generated files.
+- Report generation is deterministic and evidence-first for now; GLM-authored prose can be added after the core report workflow is stable.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: report generation.
+Recommended next step: frontend.
 
 The slice should add:
 
-- report job creation;
-- report-service evidence retrieval;
-- markdown/evidence artifact storage;
-- API gateway report routes.
+- React/Vite app;
+- zip/Git import screen;
+- indexing status screen;
+- Ask Project and Report screens;
+- Docker Compose frontend service.
 
 ## Context Log
 
@@ -220,3 +233,4 @@ The slice should add:
 - Added GLM embedding-service internal API.
 - Added chunk vector indexing through embedding-service and Qdrant.
 - Added hybrid retrieval merge with lexical fallback when embeddings or Qdrant are unavailable.
+- Added report artifact schema, report-service API, BullMQ report worker, evidence report generator, and API gateway report routes.
