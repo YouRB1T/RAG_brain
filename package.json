@@ -13,6 +13,8 @@
     "frontend:build": "vite build --config frontend/vite.config.ts",
     "frontend:dev": "vite --config frontend/vite.config.ts --host 0.0.0.0",
     "demo:smoke": "powershell -ExecutionPolicy Bypass -File ./scripts/demo-smoke.ps1",
+    "coursework:diagrams": "node scripts/render-coursework-plantuml.mjs",
+    "coursework:screenshots": "node scripts/capture-coursework-screenshots.mjs",
     "coursework:doc": "node scripts/generate-coursework-doc.mjs docs/coursework/vibe-rag-coursework.md docs/coursework/vibe-rag-coursework.docx"
   },
   "dependencies": {

@@ -1,0 +1,40 @@
+@startuml
+title Поток импорта, индексирования и подготовки отчета
+
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+
+actor "Новый сотрудник\nили наставник" as User
+participant "Веб-интерфейс" as FE
+participant "API Gateway" as API
+participant "Import Service" as Import
+participant "Orchestrator Service" as Orch
+queue "Redis / BullMQ" as Queue
+participant "Indexer Service" as Indexer
+participant "Retrieval Service" as Retrieval
+participant "Report Service" as Report
+database "Postgres" as PG
+database "Qdrant" as Qdrant
+
+User -> FE: Загружает zip или Git-ссылку
+FE -> API: Создать анализ проекта
+API -> Import: Передать исходные данные
+Import -> PG: Создать проект и импорт
+Import -> Orch: Запланировать индексирование
+Orch -> Queue: Поставить quick-index
+Queue -> Indexer: Быстрый индекс файлов
+Indexer -> PG: Сохранить файлы и метаданные
+Indexer -> Queue: Поставить deep-index
+Queue -> Indexer: Глубокий чанкинг
+Indexer -> PG: Сохранить чанки
+Indexer -> Qdrant: Сохранить векторы
+User -> FE: Задает вопрос или просит отчет
+FE -> API: Запрос к проекту
+API -> Retrieval: Найти фрагменты
+Retrieval -> PG: Лексический поиск
+Retrieval -> Qdrant: Векторный поиск
+API -> Report: Создать отчет
+Report -> Retrieval: Получить доказательные фрагменты
+Report -> PG: Сохранить артефакты отчета
+FE -> User: Показывает ответ и отчет
+@enduml

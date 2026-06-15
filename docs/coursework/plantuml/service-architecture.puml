@@ -1,0 +1,45 @@
+@startuml
+title Сервисная архитектура веб-системы ускоренного анализа проектов
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+
+actor "Пользователь" as User
+
+component "Веб-интерфейс\nзагрузка, вопросы, отчет" as Frontend
+component "API Gateway\nединая точка входа" as Gateway
+
+component "Import Service\nzip/Git импорт" as Import
+component "Orchestrator Service\nпланирование задач" as Orchestrator
+component "Indexer Service\nсканирование и чанкинг" as Indexer
+component "Embedding Service\nGLM / локальная модель" as Embedding
+component "Retrieval Service\nлексический и векторный поиск" as Retrieval
+component "Report Service\nформирование отчета" as Report
+
+queue "Redis / BullMQ\nочереди задач" as Queue
+database "Postgres\nметаданные и отчеты" as Postgres
+database "Qdrant\nвекторное хранилище" as Qdrant
+folder "Локальное хранилище\nархивы и snapshots" as Storage
+
+User --> Frontend
+Frontend --> Gateway
+Gateway --> Import
+Gateway --> Retrieval
+Gateway --> Report
+Import --> Storage
+Import --> Postgres
+Import --> Orchestrator
+Orchestrator --> Postgres
+Orchestrator --> Queue
+Queue --> Indexer
+Indexer --> Storage
+Indexer --> Postgres
+Indexer --> Embedding
+Indexer --> Qdrant
+Retrieval --> Postgres
+Retrieval --> Qdrant
+Report --> Retrieval
+Report --> Postgres
+Report --> Queue
+@enduml

@@ -47,15 +47,15 @@ type AppState = {
 };
 
 const state: AppState = {
-  apiBase: localStorage.getItem('vibe-rag-api-base') ?? 'http://localhost:4000',
-  projectId: localStorage.getItem('vibe-rag-project-id') ?? '',
+  apiBase: localStorage.getItem('project-context-api-base') ?? localStorage.getItem('vibe-rag-api-base') ?? 'http://localhost:4000',
+  projectId: localStorage.getItem('project-context-project-id') ?? localStorage.getItem('vibe-rag-project-id') ?? '',
   status: null,
   files: [],
-  query: 'Where are the main entrypoints and routes?',
+  query: 'Где находятся основные точки входа и маршруты?',
   queryResult: null,
   report: null,
   busy: false,
-  message: 'Ready'
+  message: 'Готово'
 };
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -64,43 +64,82 @@ if (!app) {
 }
 
 render();
+void bootstrapFromUrl();
+
+async function bootstrapFromUrl(): Promise<void> {
+  const params = new URLSearchParams(window.location.search);
+  const apiBase = params.get('apiBase');
+  const projectId = params.get('projectId');
+  const query = params.get('query');
+
+  if (apiBase) {
+    state.apiBase = apiBase;
+    localStorage.setItem('project-context-api-base', state.apiBase);
+  }
+
+  if (projectId) {
+    setProjectId(projectId);
+  }
+
+  if (query) {
+    state.query = query;
+  }
+
+  if (!apiBase && !projectId && !query) {
+    return;
+  }
+
+  render();
+
+  if (params.get('autoLoad') === '1') {
+    await loadProject();
+  }
+
+  if (params.get('autoQuery') === '1') {
+    await askProject();
+  }
+
+  if (params.get('autoReport') === '1') {
+    await loadReport();
+  }
+}
 
 function render(): void {
   app.innerHTML = `
     <section class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <div class="brand-mark">VR</div>
+          <div class="brand-mark">ПК</div>
           <div>
-            <h1>Vibe RAG</h1>
-            <p>Local code intelligence</p>
+            <h1>Проектный контекст</h1>
+            <p>Локальный анализ кода</p>
           </div>
         </div>
 
         <label class="field">
-          <span>API gateway</span>
+          <span>API Gateway</span>
           <input id="apiBase" value="${escapeHtml(state.apiBase)}" />
         </label>
 
         <form id="gitForm" class="panel">
-          <h2>Git Import</h2>
+          <h2>Импорт Git</h2>
           <input id="gitUrl" placeholder="https://github.com/org/repo.git" />
-          <button type="submit">Import Git</button>
+          <button type="submit">Импортировать</button>
         </form>
 
         <form id="zipForm" class="panel">
-          <h2>Zip Import</h2>
+          <h2>Импорт zip</h2>
           <input id="zipFile" type="file" accept=".zip,application/zip" />
-          <button type="submit">Upload Zip</button>
+          <button type="submit">Загрузить zip</button>
         </form>
 
         <label class="field">
-          <span>Project ID</span>
+          <span>ID проекта</span>
           <input id="projectId" value="${escapeHtml(state.projectId)}" placeholder="project_..." />
         </label>
         <div class="button-row">
-          <button id="loadProject">Load</button>
-          <button id="refreshStatus" class="secondary">Refresh</button>
+          <button id="loadProject">Открыть</button>
+          <button id="refreshStatus" class="secondary">Обновить</button>
         </div>
 
         <p class="message">${escapeHtml(state.message)}</p>
@@ -109,10 +148,10 @@ function render(): void {
       <section class="workspace">
         <header class="topbar">
           <div>
-            <h2>${state.projectId ? escapeHtml(state.projectId) : 'No project selected'}</h2>
-            <p>${state.status ? `${escapeHtml(state.status.sourceType)} · ${escapeHtml(state.status.sourceRef)}` : 'Import a repository or upload a zip to begin.'}</p>
+            <h2>${state.projectId ? escapeHtml(state.projectId) : 'Проект не выбран'}</h2>
+            <p>${state.status ? `${escapeHtml(state.status.sourceType)} · ${escapeHtml(state.status.sourceRef)}` : 'Импортируйте репозиторий или загрузите zip-архив.'}</p>
           </div>
-          <div class="status-pill ${state.status?.status ?? 'idle'}">${escapeHtml(state.status?.status ?? 'idle')}</div>
+          <div class="status-pill ${state.status?.status ?? 'idle'}">${escapeHtml(statusLabel(state.status?.status ?? 'idle'))}</div>
         </header>
 
         <section class="timeline">
@@ -125,18 +164,18 @@ function render(): void {
         <section class="main-grid">
           <section class="ask-panel">
             <div class="section-title">
-              <h2>Ask Project</h2>
+              <h2>Вопрос по проекту</h2>
               <span>${escapeHtml(state.queryResult?.mode ?? 'lexical')}</span>
             </div>
             <textarea id="queryInput">${escapeHtml(state.query)}</textarea>
-            <button id="askProject">Run Query</button>
+            <button id="askProject">Найти ответ</button>
             <div class="results">${renderResults()}</div>
           </section>
 
           <aside class="right-rail">
             <section class="rail-panel">
               <div class="section-title">
-                <h2>Indexed Files</h2>
+                <h2>Проиндексированные файлы</h2>
                 <span>${state.files.length}</span>
               </div>
               <div class="file-list">${renderFiles()}</div>
@@ -144,12 +183,12 @@ function render(): void {
 
             <section class="rail-panel">
               <div class="section-title">
-                <h2>Report</h2>
+                <h2>Отчет</h2>
                 <span>${escapeHtml(state.report?.status ?? 'none')}</span>
               </div>
               <div class="button-row">
-                <button id="createReport">Generate</button>
-                <button id="loadReport" class="secondary">Read</button>
+                <button id="createReport">Создать</button>
+                <button id="loadReport" class="secondary">Открыть</button>
               </div>
               <pre class="report-preview">${escapeHtml(renderReportPreview())}</pre>
             </section>
@@ -165,7 +204,7 @@ function render(): void {
 function bindEvents(): void {
   document.querySelector<HTMLInputElement>('#apiBase')?.addEventListener('change', (event) => {
     state.apiBase = (event.target as HTMLInputElement).value.trim() || 'http://localhost:4000';
-    localStorage.setItem('vibe-rag-api-base', state.apiBase);
+    localStorage.setItem('project-context-api-base', state.apiBase);
   });
 
   document.querySelector<HTMLInputElement>('#projectId')?.addEventListener('change', (event) => {
@@ -196,11 +235,11 @@ function bindEvents(): void {
 async function importGit(): Promise<void> {
   const url = document.querySelector<HTMLInputElement>('#gitUrl')?.value.trim();
   if (!url) {
-    setMessage('Git URL is required');
+    setMessage('Укажите Git URL');
     return;
   }
 
-  await run('Importing Git project', async () => {
+  await run('Импорт Git-проекта', async () => {
     const result = await api<{ projectId: string }>('/api/projects/import/git', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -214,11 +253,11 @@ async function importGit(): Promise<void> {
 async function importZip(): Promise<void> {
   const file = document.querySelector<HTMLInputElement>('#zipFile')?.files?.[0];
   if (!file) {
-    setMessage('Zip file is required');
+    setMessage('Выберите zip-файл');
     return;
   }
 
-  await run('Uploading zip project', async () => {
+  await run('Загрузка zip-проекта', async () => {
     const form = new FormData();
     form.append('file', file);
     const result = await api<{ projectId: string }>('/api/projects/import/zip', {
@@ -232,11 +271,11 @@ async function importZip(): Promise<void> {
 
 async function loadProject(): Promise<void> {
   if (!state.projectId) {
-    setMessage('Project ID is required');
+    setMessage('Укажите ID проекта');
     return;
   }
 
-  await run('Loading project', async () => {
+  await run('Загрузка проекта', async () => {
     state.status = await api<ProjectStatus>(`/api/projects/${state.projectId}/status`);
     state.files = (await api<{ files: ProjectFile[] }>(`/api/projects/${state.projectId}/files`)).files;
   });
@@ -244,18 +283,18 @@ async function loadProject(): Promise<void> {
 
 async function askProject(): Promise<void> {
   if (!state.projectId) {
-    setMessage('Project ID is required');
+    setMessage('Укажите ID проекта');
     return;
   }
 
   const query = document.querySelector<HTMLTextAreaElement>('#queryInput')?.value.trim() ?? '';
   if (!query) {
-    setMessage('Query is required');
+    setMessage('Введите вопрос');
     return;
   }
 
   state.query = query;
-  await run('Running retrieval', async () => {
+  await run('Поиск по проекту', async () => {
     state.queryResult = await api<QueryResult>(`/api/projects/${state.projectId}/query`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -266,11 +305,11 @@ async function askProject(): Promise<void> {
 
 async function createReport(): Promise<void> {
   if (!state.projectId) {
-    setMessage('Project ID is required');
+    setMessage('Укажите ID проекта');
     return;
   }
 
-  await run('Creating report job', async () => {
+  await run('Создание отчета', async () => {
     await api(`/api/projects/${state.projectId}/report`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -282,11 +321,11 @@ async function createReport(): Promise<void> {
 
 async function loadReport(): Promise<void> {
   if (!state.projectId) {
-    setMessage('Project ID is required');
+    setMessage('Укажите ID проекта');
     return;
   }
 
-  await run('Loading report', async () => {
+  await run('Загрузка отчета', async () => {
     state.report = await api<ProjectReport>(`/api/projects/${state.projectId}/report`);
   });
 }
@@ -297,7 +336,7 @@ async function run(label: string, task: () => Promise<void>): Promise<void> {
   render();
   try {
     await task();
-    state.message = 'Ready';
+    state.message = 'Готово';
   } catch (error) {
     state.message = error instanceof Error ? error.message : 'Request failed';
   } finally {
@@ -317,7 +356,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 function setProjectId(projectId: string): void {
   state.projectId = projectId;
-  localStorage.setItem('vibe-rag-project-id', projectId);
+  localStorage.setItem('project-context-project-id', projectId);
 }
 
 function setMessage(message: string): void {
@@ -331,19 +370,33 @@ function renderStep(status: string): string {
   const count = state.status?.jobs?.queued ?? 0;
   return `
     <div class="step ${active || complete ? 'active' : ''}">
-      <span>${status}</span>
-      <strong>${active ? 'running' : complete ? 'done' : count ? `${count} queued` : 'waiting'}</strong>
+      <span>${statusLabel(status)}</span>
+      <strong>${complete ? 'готово' : active ? 'в работе' : count ? `${count} в очереди` : 'ожидание'}</strong>
     </div>
   `;
 }
 
+function statusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    idle: 'ожидание',
+    importing: 'импорт',
+    'quick-indexing': 'быстрый индекс',
+    'deep-indexing': 'глубокий индекс',
+    ready: 'готово',
+    failed: 'ошибка',
+    partial: 'частично'
+  };
+
+  return labels[status] ?? status;
+}
+
 function renderResults(): string {
   if (!state.queryResult) {
-    return '<p class="empty">Run a query to see evidence-backed chunks.</p>';
+    return '<p class="empty">Задайте вопрос, чтобы увидеть найденные фрагменты кода.</p>';
   }
 
   if (state.queryResult.results.length === 0) {
-    return '<p class="empty">No chunks matched.</p>';
+    return '<p class="empty">Подходящие фрагменты не найдены.</p>';
   }
 
   return state.queryResult.results
@@ -363,7 +416,7 @@ function renderResults(): string {
 
 function renderFiles(): string {
   if (state.files.length === 0) {
-    return '<p class="empty">No files loaded.</p>';
+    return '<p class="empty">Файлы пока не загружены.</p>';
   }
 
   return state.files
@@ -381,7 +434,7 @@ function renderFiles(): string {
 
 function renderReportPreview(): string {
   if (!state.report) {
-    return 'No report loaded.';
+    return 'Отчет пока не загружен.';
   }
 
   return state.report.artifacts.overviewMd ?? JSON.stringify(state.report.artifacts, null, 2);

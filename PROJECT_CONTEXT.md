@@ -1,6 +1,6 @@
 # Project Context
 
-Last updated: 2026-06-15
+Last updated: 2026-06-16
 
 ## Working Rule
 
@@ -113,8 +113,11 @@ Implemented:
 - Coursework document source and generated Word file are stored under `docs/coursework/`.
 - Coursework generator supports sample-template Word formatting: the title page, signature table, city/year block, table-of-contents content control, margins, and paragraph layout are generated in the same first-page structure as the attached coursework sample.
 - Coursework generator loads `word/styles.xml` from `D:\Documents\КурсачКристина.docx` when that template is available, with fallback local styles for repeatable generation.
-- Coursework content is now positioned for the department of information technologies in personnel management: Vibe RAG is described as a tool for faster IT staff onboarding, project knowledge transfer, reduced mentor load, and management-visible project context.
+- Coursework content is now positioned for the department of information technologies in personnel management: the developed web system is described as a tool for faster IT staff onboarding, project knowledge transfer, reduced mentor load, and management-visible project context.
 - Coursework generator supports embedded SVG figures through `[FIGURE:<id>]` markers while preserving the sample Word formatting and style set.
+- Coursework now uses a generic public name in the document and UI screenshots: "разрабатываемая веб-система" / "Проектный контекст"; the old product name is not present in the generated coursework document.
+- Coursework materials now include PlantUML source files, generated SVG diagrams, platform screenshots, and PlantUML code listings embedded in the Word document.
+- Frontend visible title was changed to "Проектный контекст" and includes query-parameter demo loading for reproducible coursework screenshots.
 
 Important files:
 
@@ -213,6 +216,20 @@ Last verified during coursework/prototype completion:
   - generated document contains 3 Word drawing blocks and 3 SVG media files;
   - contents still has 21 dot-leader entries;
   - generated file size is 25,831 bytes.
+- Generated `.docx` validation after adding PlantUML diagrams and platform screenshots:
+  - `npm run coursework:diagrams`: passed and rendered 3 SVG diagrams from `.puml` sources;
+  - `npm run frontend:build`: passed;
+  - `docker compose build frontend`: passed;
+  - `docker compose up -d frontend`: passed;
+  - neutral demo zip project `project_a88b67dc-b67c-46a9-b9c8-a1b882d7fc6d` reached `ready`;
+  - report `report_5dc74850-8e4b-429f-8a22-fc97df649ebc` completed;
+  - `npm run coursework:screenshots`: passed and saved 2 platform PNG screenshots;
+  - `npm run coursework:doc`: passed;
+  - generated Word package contains 8 drawing blocks, 6 SVG media files, 2 PNG media files, and 3 PlantUML listings;
+  - generated Word document text does not contain the old public platform name;
+  - generated file size is 158,536 bytes.
+- `npm run build`: passed after frontend/doc material updates.
+- `npm test`: passed after frontend/doc material updates, 34 test files, 81 tests.
 - `npm run demo:smoke`: passed.
   - project `project_462927d1-ee0f-4e84-b5a7-99529b1cff43` reached `ready`;
   - report `report_8f8b337b-74e0-4dc4-bb58-1164060fb266` completed.
@@ -273,6 +290,8 @@ Known note:
 - Keep coursework formatting marker-based in Markdown so the source remains readable while the generated `.docx` can mimic the sample document structure.
 - Prefer copying the sample's first-page Word structure and styles over approximating the same layout through custom styles.
 - Keep coursework comparisons honest: charts are framed as a demonstrational evaluation of a typical onboarding/project-review scenario, not as a large-scale industrial experiment.
+- Keep PlantUML source files under `docs/coursework/plantuml/` and generated coursework visuals under `docs/coursework/generated/` or `docs/coursework/screenshots/`.
+- Use neutral public naming in coursework and screenshots; avoid presenting the old project codename as the final platform name.
 - Demo smoke should use a simple lexical query that exists in one chunk when `GLM_API_KEY` is not configured.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
@@ -335,3 +354,12 @@ Recommended next step: fill in the title-page placeholders in the coursework doc
 - Reworked the `.docx` generator to copy the first-page structure of the attached sample: combined ministry paragraph, title paragraphs, sample-shaped signature table, city/year placement, Word contents block, and no extra blank body paragraphs from Markdown spacing.
 - Repositioned the coursework toward information technologies in personnel management: onboarding acceleration, knowledge transfer, reduced mentor load, and management-oriented reporting.
 - Added embedded SVG charts to the generated Word document for analysis time, manual actions, and productive-start comparison.
+
+### 2026-06-16
+
+- Added PlantUML source diagrams for service architecture, indexing/report flow, and personnel onboarding effect.
+- Added a deterministic diagram renderer for coursework SVG materials and embedded the rendered diagrams into the Word document.
+- Added platform screenshot capture through headless Chrome and embedded two screenshots into the coursework.
+- Added PlantUML code listings to the coursework appendix.
+- Removed the old public platform name from the coursework text and visible frontend screenshots; the UI now presents the tool as "Проектный контекст".
+- Rebuilt and restarted the frontend container for current screenshots and regenerated the final coursework Word document.

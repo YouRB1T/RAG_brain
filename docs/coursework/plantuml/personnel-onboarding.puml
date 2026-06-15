@@ -1,0 +1,45 @@
+@startuml
+title Использование системы при адаптации ИТ-персонала
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+
+actor "Новый сотрудник" as Employee
+actor "Наставник" as Mentor
+actor "Руководитель" as Manager
+
+rectangle "Ручное ознакомление" as Manual {
+  component "Просмотр README" as ManualReadme
+  component "Поиск важных файлов" as ManualFiles
+  component "Повторные вопросы\nнаставнику" as ManualQuestions
+}
+
+rectangle "Разрабатываемая веб-система" as System {
+  component "Индекс проекта" as Index
+  component "Вопросы по проекту" as Query
+  component "Автоматический отчет" as AutoReport
+}
+
+rectangle "Управленческий эффект" as Effect {
+  component "Быстрый старт\nсотрудника" as FastStart
+  component "Меньше нагрузки\nна наставника" as LessMentor
+  component "Единый обзор\nдля команды" as SharedContext
+}
+
+Employee --> ManualReadme
+Employee --> ManualFiles
+Employee --> ManualQuestions
+Mentor --> ManualQuestions
+
+Employee --> Index
+Employee --> Query
+Mentor --> AutoReport
+Manager --> AutoReport
+
+Index --> FastStart
+Query --> FastStart
+AutoReport --> LessMentor
+AutoReport --> SharedContext
+Manager --> SharedContext
+@enduml
