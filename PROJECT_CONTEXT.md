@@ -113,6 +113,8 @@ Implemented:
 - Coursework document source and generated Word file are stored under `docs/coursework/`.
 - Coursework generator supports sample-template Word formatting: the title page, signature table, city/year block, table-of-contents content control, margins, and paragraph layout are generated in the same first-page structure as the attached coursework sample.
 - Coursework generator loads `word/styles.xml` from `D:\Documents\КурсачКристина.docx` when that template is available, with fallback local styles for repeatable generation.
+- Coursework content is now positioned for the department of information technologies in personnel management: Vibe RAG is described as a tool for faster IT staff onboarding, project knowledge transfer, reduced mentor load, and management-visible project context.
+- Coursework generator supports embedded SVG figures through `[FIGURE:<id>]` markers while preserving the sample Word formatting and style set.
 
 Important files:
 
@@ -204,6 +206,13 @@ Last verified during coursework/prototype completion:
   - `word/document.xml`, `word/styles.xml`, `word/settings.xml`, `[Content_Types].xml`, and `_rels/.rels` parse as XML;
   - generated contents block is a Word `sdt` content control and has 21 dot-leader entries;
   - introduction text starts immediately after the introduction heading without extra Markdown blank paragraphs.
+- Generated `.docx` validation after personnel-management refocus and charts:
+  - `npm run coursework:doc`: passed;
+  - `word/document.xml`, `word/_rels/document.xml.rels`, `word/styles.xml`, `word/settings.xml`, `[Content_Types].xml`, `_rels/.rels`, and all three SVG media files parse as XML;
+  - generated document contains the new topic title and department wording;
+  - generated document contains 3 Word drawing blocks and 3 SVG media files;
+  - contents still has 21 dot-leader entries;
+  - generated file size is 25,831 bytes.
 - `npm run demo:smoke`: passed.
   - project `project_462927d1-ee0f-4e84-b5a7-99529b1cff43` reached `ready`;
   - report `report_8f8b337b-74e0-4dc4-bb58-1164060fb266` completed.
@@ -263,6 +272,7 @@ Known note:
 - Keep the coursework as editable Markdown plus generated `.docx` so formatting can be regenerated without rewriting the text.
 - Keep coursework formatting marker-based in Markdown so the source remains readable while the generated `.docx` can mimic the sample document structure.
 - Prefer copying the sample's first-page Word structure and styles over approximating the same layout through custom styles.
+- Keep coursework comparisons honest: charts are framed as a demonstrational evaluation of a typical onboarding/project-review scenario, not as a large-scale industrial experiment.
 - Demo smoke should use a simple lexical query that exists in one chunk when `GLM_API_KEY` is not configured.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
@@ -323,3 +333,5 @@ Recommended next step: fill in the title-page placeholders in the coursework doc
 - Rebuilt and verified the frontend image, started the Docker stack, and passed the full demo smoke scenario.
 - Humanized the coursework text and updated the `.docx` generator to match the attached sample more closely: title page formatting, signature table, table of contents with dot leaders, academic margins, and paragraph indents.
 - Reworked the `.docx` generator to copy the first-page structure of the attached sample: combined ministry paragraph, title paragraphs, sample-shaped signature table, city/year placement, Word contents block, and no extra blank body paragraphs from Markdown spacing.
+- Repositioned the coursework toward information technologies in personnel management: onboarding acceleration, knowledge transfer, reduced mentor load, and management-oriented reporting.
+- Added embedded SVG charts to the generated Word document for analysis time, manual actions, and productive-start comparison.

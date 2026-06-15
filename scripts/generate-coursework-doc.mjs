@@ -7,19 +7,64 @@ const inputPath = path.resolve(process.argv[2] ?? 'docs/coursework/vibe-rag-cour
 const outputPath = path.resolve(process.argv[3] ?? 'docs/coursework/vibe-rag-coursework.docx');
 const defaultTemplatePath = process.platform === 'win32' ? 'D:/Documents/КурсачКристина.docx' : '';
 const templatePath = process.argv[4] ?? process.env.COURSEWORK_TEMPLATE_DOCX ?? defaultTemplatePath;
+const chartDefinitions = new Map([
+  [
+    'analysis_time',
+    {
+      number: 1,
+      title: 'Время первичного анализа проекта',
+      unit: 'часов',
+      caption: 'Рисунок 1 - Сравнение времени первичного ознакомления с проектом',
+      values: [
+        { label: 'Ручной анализ', value: 6, color: '#8f8f8f' },
+        { label: 'Vibe RAG', value: 1.5, color: '#2f75b5' },
+      ],
+    },
+  ],
+  [
+    'manual_actions',
+    {
+      number: 2,
+      title: 'Количество ручных действий в сценарии ознакомления',
+      unit: 'действий',
+      caption: 'Рисунок 2 - Сравнение количества ручных действий сотрудника',
+      values: [
+        { label: 'Ручной анализ', value: 18, color: '#8f8f8f' },
+        { label: 'Vibe RAG', value: 7, color: '#70ad47' },
+      ],
+    },
+  ],
+  [
+    'onboarding_effect',
+    {
+      number: 3,
+      title: 'Срок выхода на продуктивный старт',
+      unit: 'дней',
+      caption: 'Рисунок 3 - Оценка влияния системы на адаптацию сотрудника',
+      values: [
+        { label: 'Без системы', value: 5, color: '#8f8f8f' },
+        { label: 'С Vibe RAG', value: 2, color: '#4472c4' },
+      ],
+    },
+  ],
+]);
 
 const source = fs.readFileSync(inputPath, 'utf8');
 const coursework = parseCoursework(source);
+const usedFigureIds = collectUsedFigureIds(coursework.bodyLines);
 const templateStyles = templatePath ? await readDocxPart(templatePath, 'word/styles.xml') : null;
 const documentBody = renderDocumentBody(coursework);
 
 const zip = new yazl.ZipFile();
 zip.addBuffer(Buffer.from(contentTypesXml(), 'utf8'), '[Content_Types].xml');
 zip.addBuffer(Buffer.from(rootRelsXml(), 'utf8'), '_rels/.rels');
-zip.addBuffer(Buffer.from(documentRelsXml(), 'utf8'), 'word/_rels/document.xml.rels');
+zip.addBuffer(Buffer.from(documentRelsXml(usedFigureIds), 'utf8'), 'word/_rels/document.xml.rels');
 zip.addBuffer(templateStyles ?? Buffer.from(fallbackStylesXml(), 'utf8'), 'word/styles.xml');
 zip.addBuffer(Buffer.from(settingsXml(), 'utf8'), 'word/settings.xml');
 zip.addBuffer(Buffer.from(documentXml(documentBody), 'utf8'), 'word/document.xml');
+for (const figureId of usedFigureIds) {
+  zip.addBuffer(Buffer.from(chartSvg(chartDefinitions.get(figureId)), 'utf8'), `word/media/figure-${figureId}.svg`);
+}
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 zip.outputStream.pipe(fs.createWriteStream(outputPath));
@@ -63,6 +108,23 @@ function parseCoursework(markdown) {
   }
 
   return { titlePage, tocEntries, bodyLines };
+}
+
+function collectUsedFigureIds(lines) {
+  const ids = [];
+  for (const line of lines) {
+    if (!line.startsWith('[FIGURE:')) {
+      continue;
+    }
+
+    const endIndex = line.indexOf(']');
+    const id = endIndex === -1 ? '' : line.slice('[FIGURE:'.length, endIndex).trim();
+    if (chartDefinitions.has(id) && !ids.includes(id)) {
+      ids.push(id);
+    }
+  }
+
+  return ids;
 }
 
 function markerPayload(line, marker) {
@@ -269,6 +331,12 @@ function renderBodyLine(line) {
     return [];
   }
 
+  if (line.startsWith('[FIGURE:')) {
+    const endIndex = line.indexOf(']');
+    const id = endIndex === -1 ? '' : line.slice('[FIGURE:'.length, endIndex).trim();
+    return chartDefinitions.has(id) ? [figureBlock(id)] : [];
+  }
+
   if (line.startsWith('### ')) {
     return [headingParagraph(line.slice(4))];
   }
@@ -287,6 +355,58 @@ function renderBodyLine(line) {
   }
 
   return [bodyParagraph(line)];
+}
+
+function figureBlock(id) {
+  const definition = chartDefinitions.get(id);
+  return [figureImageParagraph(id, definition), figureCaptionParagraph(definition.caption)].join('\n');
+}
+
+function figureImageParagraph(id, definition) {
+  const relationshipId = chartRelationshipId(id);
+  const filename = `figure-${id}.svg`;
+  const cx = '5486400';
+  const cy = '2743200';
+
+  return `<w:p>
+    <w:pPr><w:jc w:val="center"/></w:pPr>
+    <w:r>
+      <w:drawing>
+        <wp:inline distT="0" distB="0" distL="0" distR="0">
+          <wp:extent cx="${cx}" cy="${cy}"/>
+          <wp:docPr id="${definition.number}" name="${escapeXml(definition.caption)}"/>
+          <wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>
+          <a:graphic>
+            <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+              <pic:pic>
+                <pic:nvPicPr>
+                  <pic:cNvPr id="${definition.number}" name="${filename}"/>
+                  <pic:cNvPicPr/>
+                </pic:nvPicPr>
+                <pic:blipFill>
+                  <a:blip r:embed="${relationshipId}"/>
+                  <a:stretch><a:fillRect/></a:stretch>
+                </pic:blipFill>
+                <pic:spPr>
+                  <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+                  <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                </pic:spPr>
+              </pic:pic>
+            </a:graphicData>
+          </a:graphic>
+        </wp:inline>
+      </w:drawing>
+    </w:r>
+  </w:p>`;
+}
+
+function figureCaptionParagraph(caption) {
+  const runProperties = `${timesRunProperties()}<w:sz w:val="24"/><w:szCs w:val="24"/>`;
+
+  return `<w:p>
+    <w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:jc w:val="center"/><w:rPr>${runProperties}</w:rPr></w:pPr>
+    <w:r><w:rPr>${runProperties}</w:rPr><w:t>${escapeXml(caption)}</w:t></w:r>
+  </w:p>`;
 }
 
 function majorHeadingParagraph(text) {
@@ -330,9 +450,85 @@ function timesRunProperties(options = {}) {
   return '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
 }
 
+function chartRelationshipId(id) {
+  return `rIdFigure${chartDefinitions.get(id).number}`;
+}
+
+function chartSvg(definition) {
+  const width = 900;
+  const height = 450;
+  const chartX = 110;
+  const chartY = 90;
+  const chartWidth = 670;
+  const chartHeight = 240;
+  const maxValue = Math.max(...definition.values.map((item) => item.value));
+  const scaleMax = Math.ceil(maxValue * 1.2);
+  const barWidth = 170;
+  const gap = 130;
+  const firstX = chartX + 105;
+  const baseline = chartY + chartHeight;
+  const gridLines = [0, 0.25, 0.5, 0.75, 1];
+
+  const grid = gridLines
+    .map((ratio) => {
+      const y = baseline - chartHeight * ratio;
+      const value = Math.round(scaleMax * ratio * 10) / 10;
+      return `<line x1="${chartX}" y1="${y}" x2="${chartX + chartWidth}" y2="${y}" stroke="#d9d9d9" stroke-width="1"/>
+        <text x="${chartX - 12}" y="${y + 5}" text-anchor="end" font-size="18" fill="#595959">${escapeXml(formatNumber(value))}</text>`;
+    })
+    .join('\n');
+
+  const bars = definition.values
+    .map((item, index) => {
+      const barHeight = (item.value / scaleMax) * chartHeight;
+      const x = firstX + index * (barWidth + gap);
+      const y = baseline - barHeight;
+      const labelLines = splitChartLabel(item.label);
+      const label = labelLines
+        .map((line, lineIndex) => `<tspan x="${x + barWidth / 2}" dy="${lineIndex === 0 ? 0 : 22}">${escapeXml(line)}</tspan>`)
+        .join('');
+
+      return `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" fill="${item.color}" rx="4"/>
+        <text x="${x + barWidth / 2}" y="${y - 12}" text-anchor="middle" font-size="24" font-weight="700" fill="#1f1f1f">${escapeXml(formatNumber(item.value))}</text>
+        <text x="${x + barWidth / 2}" y="${baseline + 32}" text-anchor="middle" font-size="20" fill="#333333">${label}</text>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect x="0" y="0" width="${width}" height="${height}" fill="#ffffff"/>
+  <text x="${width / 2}" y="42" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#1f1f1f">${escapeXml(definition.title)}</text>
+  <text x="${width / 2}" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#595959">Сравнение ручного сценария и сценария с Vibe RAG, ${escapeXml(definition.unit)}</text>
+  <g font-family="Arial, sans-serif">
+    ${grid}
+    <line x1="${chartX}" y1="${baseline}" x2="${chartX + chartWidth}" y2="${baseline}" stroke="#595959" stroke-width="2"/>
+    <line x1="${chartX}" y1="${chartY}" x2="${chartX}" y2="${baseline}" stroke="#595959" stroke-width="2"/>
+    ${bars}
+  </g>
+</svg>`;
+}
+
+function splitChartLabel(label) {
+  const words = label.split(' ');
+  if (words.length <= 1) {
+    return [label];
+  }
+
+  const midpoint = Math.ceil(words.length / 2);
+  return [words.slice(0, midpoint).join(' '), words.slice(midpoint).join(' ')];
+}
+
+function formatNumber(value) {
+  return Number.isInteger(value) ? String(value) : String(value).replace('.', ',');
+}
+
 function documentXml(body) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+  xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+  xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+  xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
   <w:body>
     ${body}
     <w:sectPr>
@@ -400,6 +596,7 @@ function contentTypesXml() {
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="svg" ContentType="image/svg+xml"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
   <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
@@ -413,9 +610,18 @@ function rootRelsXml() {
 </Relationships>`;
 }
 
-function documentRelsXml() {
+function documentRelsXml(figureIds) {
+  const imageRelationships = figureIds
+    .map(
+      (id) =>
+        `  <Relationship Id="${chartRelationshipId(id)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/figure-${id}.svg"/>`,
+    )
+    .join('\n');
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`;
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${imageRelationships}
+</Relationships>`;
 }
 
 function settingsXml() {
