@@ -42,6 +42,20 @@ Open the local web UI:
 Start-Process http://localhost:3000
 ```
 
+Run a full demo smoke test:
+
+```powershell
+npm run demo:smoke
+```
+
+The script uploads a generated zip project, waits for indexing to reach `ready`, runs a retrieval query, creates a report, and prints a JSON summary.
+
+Regenerate the coursework Word document:
+
+```powershell
+npm run coursework:doc
+```
+
 Create a Git import project record:
 
 ```bash

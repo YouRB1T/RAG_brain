@@ -11,7 +11,9 @@
     "dev": "tsx src/cli/run-service.ts",
     "start": "node dist/cli/run-service.js",
     "frontend:build": "vite build --config frontend/vite.config.ts",
-    "frontend:dev": "vite --config frontend/vite.config.ts --host 0.0.0.0"
+    "frontend:dev": "vite --config frontend/vite.config.ts --host 0.0.0.0",
+    "demo:smoke": "powershell -ExecutionPolicy Bypass -File ./scripts/demo-smoke.ps1",
+    "coursework:doc": "node scripts/generate-coursework-doc.mjs docs/coursework/vibe-rag-coursework.md docs/coursework/vibe-rag-coursework.docx"
   },
   "dependencies": {
     "@fastify/multipart": "^10.0.0",

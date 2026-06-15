@@ -1,6 +1,6 @@
 # Project Context
 
-Last updated: 2026-05-31
+Last updated: 2026-06-15
 
 ## Working Rule
 
@@ -94,6 +94,7 @@ Implemented:
 - Report-service creates queued report jobs, runs a BullMQ report worker, retrieves evidence through retrieval-service, and stores markdown/evidence artifacts in Postgres.
 - API gateway exposes report create/read routes backed by report-service.
 - Frontend Vite app provides zip/Git import, project status, Ask Project, indexed files, and report controls.
+- Frontend report generation sends an explicit JSON body so the API gateway does not reject the request with unsupported media type.
 - Docker Compose includes a frontend service served through Nginx on port `3000`.
 - Docker Compose loads `.env.example` plus optional local `.env` so secrets such as `GLM_API_KEY` can stay out of tracked files.
 - Large-project scanner skips common generated/vendor folders, lockfiles, binary/media/archive files, source maps, minified assets, and files above `INDEXING_MAX_FILE_SIZE_BYTES`.
@@ -107,6 +108,9 @@ Implemented:
 - Docker Compose migration service initializes Postgres before app services start.
 - Docker image installs `git` so import-service can clone repositories inside the container.
 - Multipart upload is handled with `@fastify/multipart`; zip parsing uses `yauzl`.
+- Demo smoke script verifies the full Docker prototype path: frontend/API health, zip import, indexing, retrieval query, and report generation.
+- NPM aliases expose the demo smoke and coursework regeneration commands.
+- Coursework document source and generated Word file are stored under `docs/coursework/`.
 
 Important files:
 
@@ -156,8 +160,38 @@ Important files:
 - `src/shared/vector/qdrant-vector-store.ts`
 - `src/cli/service-entrypoints.ts`
 - `src/services/internal-service.ts`
+- `scripts/demo-smoke.ps1`
+- `scripts/generate-coursework-doc.mjs`
+- `docs/coursework/vibe-rag-coursework.md`
+- `docs/coursework/vibe-rag-coursework.docx`
 
 ## Verification Snapshot
+
+Last verified during coursework/prototype completion:
+
+- Read sample coursework document from `D:\Documents\КурсачКристина.docx` and matched its structure: title page, contents, introduction, three chapters, conclusion, references.
+- Generated coursework artifacts:
+  - `docs/coursework/vibe-rag-coursework.md`;
+  - `docs/coursework/vibe-rag-coursework.docx`.
+- Validated generated `.docx` as OpenXML:
+  - archive contains `word/document.xml`;
+  - expected title text is present;
+  - generated file size is 15,571 bytes.
+- `npm run frontend:build`: passed.
+- `npm run build`: passed.
+- `docker compose config`: passed.
+- `npm test`: passed, 34 test files, 81 tests.
+- `docker compose build frontend`: passed after a transient DNS failure in a broader backend rebuild at the Alpine `apk add git` step.
+- `docker compose up -d`: passed, all services required for the demo were started.
+- `powershell -ExecutionPolicy Bypass -File .\scripts\demo-smoke.ps1`: passed.
+  - project reached `ready`;
+  - query mode was `lexical`;
+  - first evidence file was `src/index.js`;
+  - report completed with overview, unknowns, entrypoints, architecture, and important files artifacts.
+- `npm run coursework:doc`: passed.
+- `npm run demo:smoke`: passed.
+  - project `project_462927d1-ee0f-4e84-b5a7-99529b1cff43` reached `ready`;
+  - report `report_8f8b337b-74e0-4dc4-bb58-1164060fb266` completed.
 
 Last verified during MVP completion smoke:
 
@@ -211,12 +245,14 @@ Known note:
 - Order quick and deep index work toward high-signal project context first: README, package/config, entrypoints, routes, then the rest.
 - Keep chunk IDs stable by including project id, file id, line range, and chunk hash; character-budget splits preserve the same stable-id rule.
 - Keep local secrets in optional `.env`; tracked `.env.example` remains a runnable default template.
+- Keep the coursework as editable Markdown plus generated `.docx` so formatting can be regenerated without rewriting the text.
+- Demo smoke should use a simple lexical query that exists in one chunk when `GLM_API_KEY` is not configured.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
 
 ## Next Backend Slice
 
-Recommended next step: choose between hosted deployment prep, GLM-authored report prose, local embedding provider, or the first collaboration/conflict workflow.
+Recommended next step: fill in the title-page placeholders in the coursework document, then choose between hosted deployment prep, GLM-authored report prose, local embedding provider, or the first collaboration/conflict workflow.
 
 ## Context Log
 
@@ -260,3 +296,11 @@ Recommended next step: choose between hosted deployment prep, GLM-authored repor
 - Added report artifact schema, report-service API, BullMQ report worker, evidence report generator, and API gateway report routes.
 - Added Vite frontend dashboard and Docker Compose frontend service.
 - Added large-project scanner hardening, indexing priority ordering, char-budget chunking, env knobs, and final Docker runtime smoke.
+
+### 2026-06-15
+
+- Created coursework source and generated Word document based on the attached sample structure.
+- Added `scripts/demo-smoke.ps1` for a one-command Docker prototype demonstration.
+- Added npm aliases for demo smoke and coursework document regeneration.
+- Fixed frontend report generation to send a JSON body.
+- Rebuilt and verified the frontend image, started the Docker stack, and passed the full demo smoke scenario.

@@ -271,7 +271,11 @@ async function createReport(): Promise<void> {
   }
 
   await run('Creating report job', async () => {
-    await api(`/api/projects/${state.projectId}/report`, { method: 'POST' });
+    await api(`/api/projects/${state.projectId}/report`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({})
+    });
     await loadReport();
   });
 }
