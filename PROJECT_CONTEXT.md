@@ -111,6 +111,7 @@ Implemented:
 - Demo smoke script verifies the full Docker prototype path: frontend/API health, zip import, indexing, retrieval query, and report generation.
 - NPM aliases expose the demo smoke and coursework regeneration commands.
 - Coursework document source and generated Word file are stored under `docs/coursework/`.
+- Coursework generator supports sample-like Word formatting: title page markers, Times New Roman body text, Arial top title lines, signature table, static contents with dot leaders, page margins, and paragraph indents.
 
 Important files:
 
@@ -176,7 +177,11 @@ Last verified during coursework/prototype completion:
 - Validated generated `.docx` as OpenXML:
   - archive contains `word/document.xml`;
   - expected title text is present;
-  - generated file size is 15,571 bytes.
+  - title page, body, contents, and signature styles are present;
+  - contents include 21 dot-leader entries;
+  - signature block is rendered as a Word table;
+  - all main XML parts parse successfully;
+  - generated file size is 17,421 bytes.
 - `npm run frontend:build`: passed.
 - `npm run build`: passed.
 - `docker compose config`: passed.
@@ -189,6 +194,7 @@ Last verified during coursework/prototype completion:
   - first evidence file was `src/index.js`;
   - report completed with overview, unknowns, entrypoints, architecture, and important files artifacts.
 - `npm run coursework:doc`: passed.
+- `npm run coursework:doc` after humanized text and sample-format update: passed.
 - `npm run demo:smoke`: passed.
   - project `project_462927d1-ee0f-4e84-b5a7-99529b1cff43` reached `ready`;
   - report `report_8f8b337b-74e0-4dc4-bb58-1164060fb266` completed.
@@ -246,6 +252,7 @@ Known note:
 - Keep chunk IDs stable by including project id, file id, line range, and chunk hash; character-budget splits preserve the same stable-id rule.
 - Keep local secrets in optional `.env`; tracked `.env.example` remains a runnable default template.
 - Keep the coursework as editable Markdown plus generated `.docx` so formatting can be regenerated without rewriting the text.
+- Keep coursework formatting marker-based in Markdown so the source remains readable while the generated `.docx` can mimic the sample document structure.
 - Demo smoke should use a simple lexical query that exists in one chunk when `GLM_API_KEY` is not configured.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
@@ -304,3 +311,4 @@ Recommended next step: fill in the title-page placeholders in the coursework doc
 - Added npm aliases for demo smoke and coursework document regeneration.
 - Fixed frontend report generation to send a JSON body.
 - Rebuilt and verified the frontend image, started the Docker stack, and passed the full demo smoke scenario.
+- Humanized the coursework text and updated the `.docx` generator to match the attached sample more closely: title page formatting, signature table, table of contents with dot leaders, academic margins, and paragraph indents.
