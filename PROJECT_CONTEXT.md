@@ -111,7 +111,8 @@ Implemented:
 - Demo smoke script verifies the full Docker prototype path: frontend/API health, zip import, indexing, retrieval query, and report generation.
 - NPM aliases expose the demo smoke and coursework regeneration commands.
 - Coursework document source and generated Word file are stored under `docs/coursework/`.
-- Coursework generator supports sample-like Word formatting: title page markers, Times New Roman body text, Arial top title lines, signature table, static contents with dot leaders, page margins, and paragraph indents.
+- Coursework generator supports sample-template Word formatting: the title page, signature table, city/year block, table-of-contents content control, margins, and paragraph layout are generated in the same first-page structure as the attached coursework sample.
+- Coursework generator loads `word/styles.xml` from `D:\Documents\КурсачКристина.docx` when that template is available, with fallback local styles for repeatable generation.
 
 Important files:
 
@@ -177,11 +178,13 @@ Last verified during coursework/prototype completion:
 - Validated generated `.docx` as OpenXML:
   - archive contains `word/document.xml`;
   - expected title text is present;
+  - generated document uses the sample `word/styles.xml` when the attached sample is available;
+  - first-page structure matches the sample order: title page paragraphs, signature table, city/year, contents block, then introduction;
   - title page, body, contents, and signature styles are present;
   - contents include 21 dot-leader entries;
   - signature block is rendered as a Word table;
   - all main XML parts parse successfully;
-  - generated file size is 17,421 bytes.
+  - generated file size is 23,125 bytes after the sample-template formatting update.
 - `npm run frontend:build`: passed.
 - `npm run build`: passed.
 - `docker compose config`: passed.
@@ -195,6 +198,12 @@ Last verified during coursework/prototype completion:
   - report completed with overview, unknowns, entrypoints, architecture, and important files artifacts.
 - `npm run coursework:doc`: passed.
 - `npm run coursework:doc` after humanized text and sample-format update: passed.
+- `npm run coursework:doc` after copying first-page sample structure: passed.
+- Generated `.docx` validation after copying first-page sample structure:
+  - `word/styles.xml` length is 40,836 bytes, matching the attached sample styles;
+  - `word/document.xml`, `word/styles.xml`, `word/settings.xml`, `[Content_Types].xml`, and `_rels/.rels` parse as XML;
+  - generated contents block is a Word `sdt` content control and has 21 dot-leader entries;
+  - introduction text starts immediately after the introduction heading without extra Markdown blank paragraphs.
 - `npm run demo:smoke`: passed.
   - project `project_462927d1-ee0f-4e84-b5a7-99529b1cff43` reached `ready`;
   - report `report_8f8b337b-74e0-4dc4-bb58-1164060fb266` completed.
@@ -253,6 +262,7 @@ Known note:
 - Keep local secrets in optional `.env`; tracked `.env.example` remains a runnable default template.
 - Keep the coursework as editable Markdown plus generated `.docx` so formatting can be regenerated without rewriting the text.
 - Keep coursework formatting marker-based in Markdown so the source remains readable while the generated `.docx` can mimic the sample document structure.
+- Prefer copying the sample's first-page Word structure and styles over approximating the same layout through custom styles.
 - Demo smoke should use a simple lexical query that exists in one chunk when `GLM_API_KEY` is not configured.
 - Use GLM first for embeddings and report model access.
 - Diagrams requested by the user should be written as PlantUML.
@@ -312,3 +322,4 @@ Recommended next step: fill in the title-page placeholders in the coursework doc
 - Fixed frontend report generation to send a JSON body.
 - Rebuilt and verified the frontend image, started the Docker stack, and passed the full demo smoke scenario.
 - Humanized the coursework text and updated the `.docx` generator to match the attached sample more closely: title page formatting, signature table, table of contents with dot leaders, academic margins, and paragraph indents.
+- Reworked the `.docx` generator to copy the first-page structure of the attached sample: combined ministry paragraph, title paragraphs, sample-shaped signature table, city/year placement, Word contents block, and no extra blank body paragraphs from Markdown spacing.
