@@ -1,0 +1,91 @@
+@startuml
+title Сервисная архитектура приложения
+
+left to right direction
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam linetype ortho
+skinparam ArrowColor #146B5A
+skinparam ArrowThickness 1.4
+skinparam rectangle {
+  BorderColor #D8E2DD
+  BackgroundColor #FFFFFF
+}
+skinparam database {
+  BorderColor #244C82
+  BackgroundColor #E8F0FA
+}
+skinparam queue {
+  BorderColor #B8651B
+  BackgroundColor #FFF0DD
+}
+skinparam folder {
+  BorderColor #146B5A
+  BackgroundColor #DFF3EC
+}
+
+actor "Пользователь" as User
+
+rectangle "Frontend\nVite + TypeScript\nимпорт, вопросы, отчет" as Frontend #F7FAF8
+rectangle "API Gateway\nFastify\nпубличный HTTP API" as Gateway #DFF3EC
+
+component "Import Service\nприем zip/Git\nсоздание snapshot" as Import
+component "Orchestrator Service\nпланирование jobs\nстатусы проектов" as Orchestrator
+component "Indexer Service\nсканирование\nчанкинг\nвекторизация" as Indexer
+component "Embedding Service\nOllama / GLM\nэмбеддинги" as Embedding
+component "Retrieval Service\nлексический + векторный\nRAG-поиск" as Retrieval
+component "Report Service\nгенерация отчета\nevidence.json" as Report
+
+database "Postgres\nпроекты, jobs\nфайлы, чанки\nотчеты, история" as Postgres
+queue "Redis / BullMQ\nочереди фоновых задач" as Redis
+database "Qdrant\nвекторы чанков\nпоиск по смыслу" as Qdrant
+folder "Local Storage\nархивы\nsource snapshots\nартефакты" as Storage
+cloud "Ollama / GLM API\nпровайдер модели" as Provider
+
+User --> Frontend : действия в браузере
+Frontend --> Gateway : HTTP-запросы /api
+
+Gateway --> Import : zip-архив или Git URL
+Gateway --> Orchestrator : список проектов\nстатус индексации
+Gateway --> Retrieval : вопрос по проекту
+Gateway --> Report : создать/получить отчет
+
+Import --> Storage : сохранить архив\nи snapshot проекта
+Import --> Postgres : project/import records
+Import --> Orchestrator : запросить индексацию
+
+Orchestrator --> Postgres : jobs и статусы
+Orchestrator --> Redis : поставить quick-index
+
+Redis --> Indexer : quick-index\ndeep-index jobs
+Indexer --> Storage : читать snapshot
+Indexer --> Postgres : файлы, чанки\nпрогресс indexing
+Indexer --> Embedding : тексты чанков
+Embedding --> Provider : запрос эмбеддингов
+Provider --> Embedding : vectors
+Embedding --> Indexer : vectors
+Indexer --> Qdrant : сохранить векторы\nи compact payload
+
+Retrieval --> Postgres : lexical search\nтексты чанков\nистория запросов
+Retrieval --> Embedding : текст вопроса
+Embedding --> Retrieval : query vector
+Retrieval --> Qdrant : vector search
+Retrieval --> Gateway : answer + evidence
+
+Report --> Redis : report job
+Redis --> Report : запуск генерации
+Report --> Retrieval : запрос evidence
+Report --> Postgres : статус, progress\nartifacts metadata
+Report --> Storage : markdown-отчет\nevidence.json
+Report --> Gateway : готовый отчет
+
+legend right
+  Frontend обращается только к API Gateway.
+  API Gateway скрывает внутренние сервисы от браузера.
+  Redis/BullMQ передает долгие фоновые задачи.
+  Postgres хранит состояние и тексты, Qdrant хранит векторы.
+endlegend
+
+@enduml

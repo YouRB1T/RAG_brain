@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" role="img" aria-labelledby="title desc">
+  <title id="title">C4: сервисная архитектура веб-системы анализа проектов</title>
+  <desc id="desc">Читаемая C4 container диаграмма: пользователь, frontend, API gateway, backend-сервисы, хранилища и обмен данными.</desc>
+  <defs>
+    <marker id="arrow-green" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#146b5a"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#244c82"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b8651b"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64716f"/>
+    </marker>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0e1b18" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .page { fill: #f7faf8; }
+      .title { font: 800 38px Arial, sans-serif; fill: #10231f; }
+      .subtitle { font: 400 18px Arial, sans-serif; fill: #5f706b; }
+      .section-title { font: 800 18px Arial, sans-serif; fill: #10231f; letter-spacing: 0; }
+      .box-title { font: 800 19px Arial, sans-serif; fill: #10231f; }
+      .box-tech { font: 700 13px Arial, sans-serif; fill: #146b5a; }
+      .box-body { font: 400 14px Arial, sans-serif; fill: #42504c; }
+      .store-title { font: 800 18px Arial, sans-serif; fill: #173f3a; }
+      .store-tech { font: 700 13px Arial, sans-serif; fill: #244c82; }
+      .label { font: 700 13px Arial, sans-serif; fill: #173f3a; }
+      .small { font: 400 13px Arial, sans-serif; fill: #5f706b; }
+      .box { fill: #ffffff; stroke: #d8e2dd; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .gateway { fill: #dff3ec; stroke: #146b5a; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .frontend { fill: #eef7f3; stroke: #b9dccc; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .store { fill: #e8f0fa; stroke: #9fb7d7; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .queue { fill: #fff0dd; stroke: #efc18c; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .storage { fill: #dff3ec; stroke: #a7d7c6; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .external { fill: #0e1b18; stroke: #0e1b18; stroke-width: 2; rx: 14; filter: url(#shadow); }
+      .external-title { font: 800 18px Arial, sans-serif; fill: #ffffff; }
+      .external-body { font: 400 14px Arial, sans-serif; fill: #d5e5df; }
+      .panel { fill: #ffffff; stroke: #d8e2dd; stroke-width: 2; rx: 18; }
+      .flow { fill: none; stroke: #146b5a; stroke-width: 3; marker-end: url(#arrow-green); }
+      .data { fill: none; stroke: #244c82; stroke-width: 2.5; marker-end: url(#arrow-blue); }
+      .queue-line { fill: none; stroke: #b8651b; stroke-width: 2.5; marker-end: url(#arrow-orange); }
+      .return { fill: none; stroke: #64716f; stroke-width: 2.5; stroke-dasharray: 8 7; marker-end: url(#arrow-gray); }
+      .label-bg { fill: #ffffff; stroke: #d8e2dd; stroke-width: 1.2; rx: 8; }
+    </style>
+  </defs>
+
+  <rect class="page" x="0" y="0" width="1800" height="1120"/>
+
+  <text class="title" x="90" y="70">C4: сервисная архитектура веб-системы анализа проектов</text>
+  <text class="subtitle" x="90" y="104">Пользователь обращается только к Frontend, Frontend работает через API Gateway, а внутренние сервисы обмениваются задачами, чанками, векторами и отчетными артефактами.</text>
+
+  <rect class="panel" x="70" y="145" width="320" height="880"/>
+  <text class="section-title" x="105" y="185">Пользовательский слой</text>
+
+  <rect class="panel" x="430" y="145" width="860" height="880"/>
+  <text class="section-title" x="465" y="185">Сервисы приложения</text>
+
+  <rect class="panel" x="1330" y="145" width="400" height="880"/>
+  <text class="section-title" x="1365" y="185">Хранилища и модель</text>
+
+  <!-- User-facing layer -->
+  <rect class="box" x="115" y="245" width="230" height="108"/>
+  <text class="box-title" x="230" y="283" text-anchor="middle">Пользователь</text>
+  <text class="box-body" x="230" y="312" text-anchor="middle">сотрудник, наставник</text>
+  <text class="box-body" x="230" y="334" text-anchor="middle">или руководитель</text>
+
+  <rect class="frontend" x="115" y="455" width="230" height="122"/>
+  <text class="box-title" x="230" y="493" text-anchor="middle">Frontend</text>
+  <text class="box-tech" x="230" y="520" text-anchor="middle">Vite + TypeScript</text>
+  <text class="box-body" x="230" y="548" text-anchor="middle">импорт, вопросы,</text>
+  <text class="box-body" x="230" y="570" text-anchor="middle">просмотр отчета</text>
+
+  <rect class="gateway" x="115" y="680" width="230" height="122"/>
+  <text class="box-title" x="230" y="718" text-anchor="middle">API Gateway</text>
+  <text class="box-tech" x="230" y="745" text-anchor="middle">Fastify</text>
+  <text class="box-body" x="230" y="773" text-anchor="middle">публичная точка</text>
+  <text class="box-body" x="230" y="795" text-anchor="middle">входа /api</text>
+
+  <!-- Services -->
+  <rect class="box" x="475" y="240" width="245" height="124"/>
+  <text class="box-title" x="597" y="278" text-anchor="middle">Import Service</text>
+  <text class="box-tech" x="597" y="305" text-anchor="middle">Fastify</text>
+  <text class="box-body" x="597" y="333" text-anchor="middle">принимает zip/Git</text>
+  <text class="box-body" x="597" y="355" text-anchor="middle">создает snapshot</text>
+
+  <rect class="box" x="790" y="240" width="245" height="124"/>
+  <text class="box-title" x="912" y="278" text-anchor="middle">Orchestrator</text>
+  <text class="box-tech" x="912" y="305" text-anchor="middle">Fastify</text>
+  <text class="box-body" x="912" y="333" text-anchor="middle">планирует jobs</text>
+  <text class="box-body" x="912" y="355" text-anchor="middle">и статусы проектов</text>
+
+  <rect class="box" x="475" y="470" width="245" height="132"/>
+  <text class="box-title" x="597" y="508" text-anchor="middle">Indexer Service</text>
+  <text class="box-tech" x="597" y="535" text-anchor="middle">BullMQ worker</text>
+  <text class="box-body" x="597" y="563" text-anchor="middle">сканирование, чанки,</text>
+  <text class="box-body" x="597" y="585" text-anchor="middle">progress, векторы</text>
+
+  <rect class="box" x="790" y="470" width="245" height="132"/>
+  <text class="box-title" x="912" y="508" text-anchor="middle">Embedding Service</text>
+  <text class="box-tech" x="912" y="535" text-anchor="middle">Fastify</text>
+  <text class="box-body" x="912" y="563" text-anchor="middle">единый интерфейс</text>
+  <text class="box-body" x="912" y="585" text-anchor="middle">к Ollama или GLM</text>
+
+  <rect class="box" x="475" y="710" width="245" height="132"/>
+  <text class="box-title" x="597" y="748" text-anchor="middle">Retrieval Service</text>
+  <text class="box-tech" x="597" y="775" text-anchor="middle">Fastify</text>
+  <text class="box-body" x="597" y="803" text-anchor="middle">лексический и</text>
+  <text class="box-body" x="597" y="825" text-anchor="middle">векторный RAG-поиск</text>
+
+  <rect class="box" x="790" y="710" width="245" height="132"/>
+  <text class="box-title" x="912" y="748" text-anchor="middle">Report Service</text>
+  <text class="box-tech" x="912" y="775" text-anchor="middle">BullMQ worker</text>
+  <text class="box-body" x="912" y="803" text-anchor="middle">markdown-отчет</text>
+  <text class="box-body" x="912" y="825" text-anchor="middle">и evidence.json</text>
+
+  <rect class="queue" x="1090" y="470" width="150" height="132"/>
+  <text class="store-title" x="1165" y="508" text-anchor="middle">Redis</text>
+  <text class="store-tech" x="1165" y="535" text-anchor="middle">BullMQ</text>
+  <text class="box-body" x="1165" y="563" text-anchor="middle">quick-index</text>
+  <text class="box-body" x="1165" y="585" text-anchor="middle">deep/report jobs</text>
+
+  <!-- Stores / model -->
+  <rect class="storage" x="1385" y="240" width="290" height="124"/>
+  <text class="store-title" x="1530" y="278" text-anchor="middle">Local Storage</text>
+  <text class="store-tech" x="1530" y="305" text-anchor="middle">files</text>
+  <text class="box-body" x="1530" y="333" text-anchor="middle">архивы, snapshots,</text>
+  <text class="box-body" x="1530" y="355" text-anchor="middle">отчетные артефакты</text>
+
+  <rect class="store" x="1385" y="420" width="290" height="124"/>
+  <text class="store-title" x="1530" y="458" text-anchor="middle">Postgres</text>
+  <text class="store-tech" x="1530" y="485" text-anchor="middle">SQL database</text>
+  <text class="box-body" x="1530" y="513" text-anchor="middle">проекты, jobs, файлы,</text>
+  <text class="box-body" x="1530" y="535" text-anchor="middle">чанки, отчеты, история</text>
+
+  <rect class="store" x="1385" y="600" width="290" height="124"/>
+  <text class="store-title" x="1530" y="638" text-anchor="middle">Qdrant</text>
+  <text class="store-tech" x="1530" y="665" text-anchor="middle">vector database</text>
+  <text class="box-body" x="1530" y="693" text-anchor="middle">векторы чанков</text>
+  <text class="box-body" x="1530" y="715" text-anchor="middle">и compact payload</text>
+
+  <rect class="external" x="1385" y="790" width="290" height="124"/>
+  <text class="external-title" x="1530" y="828" text-anchor="middle">Ollama / GLM</text>
+  <text class="external-body" x="1530" y="858" text-anchor="middle">провайдер модели</text>
+  <text class="external-body" x="1530" y="882" text-anchor="middle">embeddings, answers</text>
+
+  <!-- Main user/API flow -->
+  <path class="flow" d="M230 353 L230 455"/>
+  <rect class="label-bg" x="250" y="389" width="98" height="28"/>
+  <text class="label" x="299" y="408" text-anchor="middle">браузер</text>
+
+  <path class="flow" d="M230 577 L230 680"/>
+  <rect class="label-bg" x="250" y="620" width="96" height="28"/>
+  <text class="label" x="298" y="639" text-anchor="middle">HTTP /api</text>
+
+  <path class="flow" d="M345 720 L445 720 L445 302 L475 302"/>
+  <rect class="label-bg" x="350" y="641" width="116" height="30"/>
+  <text class="label" x="408" y="661" text-anchor="middle">zip / Git URL</text>
+
+  <path class="flow" d="M345 742 L430 742 L430 302 L790 302"/>
+  <rect class="label-bg" x="530" y="287" width="130" height="30"/>
+  <text class="label" x="595" y="307" text-anchor="middle">статус, проекты</text>
+
+  <path class="flow" d="M345 764 L430 764 L430 776 L475 776"/>
+  <rect class="label-bg" x="350" y="791" width="106" height="30"/>
+  <text class="label" x="403" y="811" text-anchor="middle">вопрос</text>
+
+  <path class="flow" d="M345 786 L445 786 L445 776 L790 776"/>
+  <rect class="label-bg" x="650" y="797" width="118" height="30"/>
+  <text class="label" x="709" y="817" text-anchor="middle">запрос отчета</text>
+
+  <!-- Import/orchestrator/indexing -->
+  <path class="data" d="M720 284 L790 284"/>
+  <rect class="label-bg" x="723" y="245" width="72" height="28"/>
+  <text class="label" x="759" y="264" text-anchor="middle">index plan</text>
+
+  <path class="data" d="M720 322 L1270 322 L1270 482 L1385 482"/>
+  <rect class="label-bg" x="1120" y="307" width="146" height="28"/>
+  <text class="label" x="1193" y="326" text-anchor="middle">project records</text>
+
+  <path class="data" d="M720 302 L1385 302"/>
+  <rect class="label-bg" x="1090" y="268" width="112" height="28"/>
+  <text class="label" x="1146" y="287" text-anchor="middle">snapshot</text>
+
+  <path class="data" d="M1035 302 L1320 302 L1320 482 L1385 482"/>
+  <rect class="label-bg" x="1110" y="367" width="98" height="28"/>
+  <text class="label" x="1159" y="386" text-anchor="middle">jobs/status</text>
+
+  <path class="queue-line" d="M1035 325 L1165 325 L1165 470"/>
+  <rect class="label-bg" x="1088" y="399" width="116" height="28"/>
+  <text class="label" x="1146" y="418" text-anchor="middle">quick-index</text>
+
+  <path class="queue-line" d="M1090 536 L720 536"/>
+  <rect class="label-bg" x="865" y="518" width="124" height="28"/>
+  <text class="label" x="927" y="537" text-anchor="middle">quick/deep jobs</text>
+
+  <path class="data" d="M720 536 L790 536"/>
+  <rect class="label-bg" x="730" y="552" width="92" height="28"/>
+  <text class="label" x="776" y="571" text-anchor="middle">texts</text>
+
+  <path class="return" d="M790 565 L720 565"/>
+  <rect class="label-bg" x="732" y="590" width="92" height="28"/>
+  <text class="label" x="778" y="609" text-anchor="middle">vectors</text>
+
+  <path class="data" d="M720 500 L1325 500 L1325 482 L1385 482"/>
+  <rect class="label-bg" x="1072" y="468" width="142" height="28"/>
+  <text class="label" x="1143" y="487" text-anchor="middle">files, chunks</text>
+
+  <path class="data" d="M720 575 L1325 575 L1325 662 L1385 662"/>
+  <rect class="label-bg" x="1118" y="631" width="146" height="28"/>
+  <text class="label" x="1191" y="650" text-anchor="middle">vectors payload</text>
+
+  <path class="data" d="M597 470 L597 410 L1530 410 L1530 364"/>
+  <rect class="label-bg" x="805" y="395" width="110" height="28"/>
+  <text class="label" x="860" y="414" text-anchor="middle">read snapshot</text>
+
+  <path class="data" d="M1035 536 L1325 536 L1325 852 L1385 852"/>
+  <rect class="label-bg" x="1138" y="745" width="116" height="28"/>
+  <text class="label" x="1196" y="764" text-anchor="middle">embeddings</text>
+
+  <!-- Retrieval / report -->
+  <path class="data" d="M720 750 L1325 750 L1325 482 L1385 482"/>
+  <rect class="label-bg" x="1060" y="719" width="138" height="28"/>
+  <text class="label" x="1129" y="738" text-anchor="middle">lexical search</text>
+
+  <path class="data" d="M720 802 L1325 802 L1325 662 L1385 662"/>
+  <rect class="label-bg" x="1060" y="778" width="126" height="28"/>
+  <text class="label" x="1123" y="797" text-anchor="middle">vector search</text>
+
+  <path class="data" d="M720 776 L790 776"/>
+  <rect class="label-bg" x="732" y="742" width="104" height="28"/>
+  <text class="label" x="784" y="761" text-anchor="middle">query text</text>
+
+  <path class="return" d="M790 805 L720 805"/>
+  <rect class="label-bg" x="728" y="825" width="116" height="28"/>
+  <text class="label" x="786" y="844" text-anchor="middle">query vector</text>
+
+  <path class="queue-line" d="M1035 765 L1165 765 L1165 602"/>
+  <rect class="label-bg" x="1080" y="685" width="96" height="28"/>
+  <text class="label" x="1128" y="704" text-anchor="middle">report job</text>
+
+  <path class="queue-line" d="M1090 565 L1035 760"/>
+  <rect class="label-bg" x="1048" y="628" width="96" height="28"/>
+  <text class="label" x="1096" y="647" text-anchor="middle">run job</text>
+
+  <path class="data" d="M790 800 L720 800"/>
+  <rect class="label-bg" x="723" y="867" width="92" height="28"/>
+  <text class="label" x="769" y="886" text-anchor="middle">evidence</text>
+
+  <path class="data" d="M1035 810 L1325 810 L1325 482 L1385 482"/>
+  <rect class="label-bg" x="1115" y="847" width="132" height="28"/>
+  <text class="label" x="1181" y="866" text-anchor="middle">progress, meta</text>
+
+  <path class="data" d="M1035 835 L1270 835 L1270 302 L1385 302"/>
+  <rect class="label-bg" x="1095" y="925" width="160" height="28"/>
+  <text class="label" x="1175" y="944" text-anchor="middle">markdown, evidence</text>
+
+  <path class="return" d="M475 810 L360 810 L360 830 L230 830 L230 802"/>
+  <rect class="label-bg" x="350" y="842" width="142" height="28"/>
+  <text class="label" x="421" y="861" text-anchor="middle">answer + evidence</text>
+
+  <path class="return" d="M790 842 L360 842 L360 785 L345 785"/>
+  <rect class="label-bg" x="520" y="865" width="128" height="28"/>
+  <text class="label" x="584" y="884" text-anchor="middle">готовый отчет</text>
+
+  <!-- Legend -->
+  <rect x="95" y="935" width="270" height="60" rx="14" fill="#ffffff" stroke="#d8e2dd" stroke-width="1.5"/>
+  <path class="flow" d="M118 955 L172 955"/>
+  <text class="small" x="185" y="960">пользовательский HTTP-поток</text>
+  <path class="data" d="M118 978 L172 978"/>
+  <text class="small" x="185" y="983">данные и запросы сервисов</text>
+
+  <rect x="465" y="935" width="300" height="60" rx="14" fill="#ffffff" stroke="#d8e2dd" stroke-width="1.5"/>
+  <path class="queue-line" d="M490 955 L545 955"/>
+  <text class="small" x="558" y="960">фоновые задачи Redis/BullMQ</text>
+  <path class="return" d="M490 978 L545 978"/>
+  <text class="small" x="558" y="983">возврат ответа или результата</text>
+</svg>

@@ -34,6 +34,41 @@ class FakeJobRepository implements IndexingJobRepository {
 }
 
 class FakeProjectRepository implements ProjectStatusRepository {
+  public readonly renameInputs: Array<{ projectId: string; displayName: string }> = [];
+
+  public async listProjects() {
+    return [
+      {
+        projectId: 'project_ready',
+        sourceType: 'zip' as const,
+        sourceRef: 'demo.zip',
+        displayName: 'Demo Archive',
+        status: 'ready' as const,
+        activity: {
+          kind: 'idle' as const,
+          status: 'ready',
+          label: 'готово'
+        },
+        createdAt: new Date('2026-06-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-06-01T00:10:00.000Z')
+      },
+      {
+        projectId: 'project_partial',
+        sourceType: 'git' as const,
+        sourceRef: 'https://github.com/example/project.git',
+        displayName: null,
+        status: 'partial' as const,
+        activity: {
+          kind: 'indexing' as const,
+          status: 'partial',
+          label: 'частично готово'
+        },
+        createdAt: new Date('2026-05-31T00:00:00.000Z'),
+        updatedAt: new Date('2026-05-31T00:10:00.000Z')
+      }
+    ];
+  }
+
   public async getProjectStatus(projectId: string): Promise<ProjectStatusSummary | null> {
     if (projectId === 'missing') {
       return null;
@@ -43,10 +78,39 @@ class FakeProjectRepository implements ProjectStatusRepository {
       projectId,
       sourceType: 'git',
       sourceRef: 'https://github.com/example/project.git',
+      displayName: 'Credit Handler',
       status: 'quick-indexing',
       jobs: { queued: 1, waiting: 1 },
+      progress: {
+        source: 'backend',
+        stage: 'quick-indexing',
+        currentStep: 'queued',
+        percent: 22
+      },
       createdAt: new Date('2026-05-31T00:00:00.000Z'),
       updatedAt: new Date('2026-05-31T00:00:00.000Z')
+    };
+  }
+
+  public async renameProject(input: { projectId: string; displayName: string }) {
+    this.renameInputs.push(input);
+    if (input.projectId === 'missing') {
+      return null;
+    }
+
+    return {
+      projectId: input.projectId,
+      sourceType: 'git' as const,
+      sourceRef: 'https://github.com/example/project.git',
+      displayName: input.displayName,
+      status: 'ready' as const,
+      activity: {
+        kind: 'idle' as const,
+        status: 'ready',
+        label: 'готово'
+      },
+      createdAt: new Date('2026-05-31T00:00:00.000Z'),
+      updatedAt: new Date('2026-06-01T00:00:00.000Z')
     };
   }
 }
@@ -128,8 +192,79 @@ describe('createOrchestratorServiceApp', () => {
     expect(response.json()).toMatchObject({
       projectId: 'project_123',
       status: 'quick-indexing',
-      jobs: { queued: 1, waiting: 1 }
+      jobs: { queued: 1, waiting: 1 },
+      progress: {
+        source: 'backend',
+        stage: 'quick-indexing',
+        percent: 22
+      }
     });
+  });
+
+  it('returns recent projects for project switching', async () => {
+    const app = createOrchestratorServiceApp({
+      jobRepository: new FakeJobRepository(),
+      projectRepository: new FakeProjectRepository(),
+      queuePublisher: new FakeQueuePublisher()
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/internal/v1/projects'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      projects: [
+        {
+          projectId: 'project_ready',
+          sourceType: 'zip',
+          sourceRef: 'demo.zip',
+          displayName: 'Demo Archive',
+          status: 'ready',
+          activity: {
+            kind: 'idle',
+            label: 'готово'
+          }
+        },
+        {
+          projectId: 'project_partial',
+          sourceType: 'git',
+          status: 'partial',
+          activity: {
+            kind: 'indexing',
+            label: 'частично готово'
+          }
+        }
+      ]
+    });
+  });
+
+  it('renames a project', async () => {
+    const projectRepository = new FakeProjectRepository();
+    const app = createOrchestratorServiceApp({
+      jobRepository: new FakeJobRepository(),
+      projectRepository,
+      queuePublisher: new FakeQueuePublisher()
+    });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/internal/v1/projects/project_123',
+      payload: { displayName: 'Credit Handler' }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      projectId: 'project_123',
+      displayName: 'Credit Handler'
+    });
+    expect(projectRepository.renameInputs).toEqual([
+      {
+        projectId: 'project_123',
+        displayName: 'Credit Handler'
+      }
+    ]);
   });
 
   it('returns 404 when project status is missing', async () => {

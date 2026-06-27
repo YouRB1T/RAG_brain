@@ -4,6 +4,7 @@ import type {
   DeepIndexedChunk,
   IndexedProjectFile
 } from '../../shared/database/indexer-repository.js';
+import { makeProgressSnapshot } from '../../shared/progress.js';
 import type { LineChunker } from './line-chunker.js';
 
 export type DeepIndexInput = {
@@ -24,6 +25,11 @@ export type DeepIndexRepository = {
     projectId: string;
     jobId: string;
     chunks: DeepIndexedChunk[];
+  }): Promise<void>;
+  updateJobProgress(input: {
+    projectId: string;
+    jobId: string;
+    progress: ReturnType<typeof makeProgressSnapshot>;
   }): Promise<void>;
   markDeepIndexFailed(input: { projectId: string; jobId: string }): Promise<void>;
 };
@@ -70,8 +76,19 @@ export class DeepIndexer implements DeepIndexerRunner {
     try {
       const files = await this.repository.listProjectFiles(input.projectId);
       const chunks: DeepIndexedChunk[] = [];
+      await this.repository.updateJobProgress({
+        projectId: input.projectId,
+        jobId: input.jobId,
+        progress: makeProgressSnapshot({
+          stage: 'deep-indexing',
+          currentStep: 'chunking-files',
+          percent: files.length === 0 ? 90 : 52,
+          completedItems: 0,
+          totalItems: files.length
+        })
+      });
 
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
         const text = await this.reader.readTextFile(input.snapshotPath, file.path);
         chunks.push(
           ...this.chunker.chunkFile({
@@ -80,6 +97,18 @@ export class DeepIndexer implements DeepIndexerRunner {
             text
           })
         );
+        const completedItems = index + 1;
+        await this.repository.updateJobProgress({
+          projectId: input.projectId,
+          jobId: input.jobId,
+          progress: makeProgressSnapshot({
+            stage: 'deep-indexing',
+            currentStep: 'chunking-files',
+            percent: 52 + Math.round(38 * (completedItems / Math.max(files.length, 1))),
+            completedItems,
+            totalItems: files.length
+          })
+        });
       }
 
       await this.repository.saveDeepIndexResult({

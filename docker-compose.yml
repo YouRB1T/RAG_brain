@@ -67,6 +67,8 @@ services:
     command: npm start -- embedding-service
     ports:
       - "4040:4040"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   retrieval-service:
     <<: *app-service
@@ -79,6 +81,19 @@ services:
     command: npm start -- report-service
     ports:
       - "4060:4060"
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles:
+      - local-ai
+    gpus: all
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    ports:
+      - "11434:11434"
+    volumes:
+      - vibe_ollama:/root/.ollama
 
   postgres:
     image: postgres:16-alpine
@@ -109,7 +124,82 @@ services:
     volumes:
       - vibe_qdrant:/qdrant/storage
 
+  prometheus:
+    image: prom/prometheus:latest
+    profiles:
+      - monitoring
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - vibe_prometheus:/prometheus
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    profiles:
+      - monitoring
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3001:3000"
+    depends_on:
+      prometheus:
+        condition: service_started
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - vibe_grafana:/var/lib/grafana
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    profiles:
+      - monitoring
+    privileged: true
+    expose:
+      - "8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    profiles:
+      - monitoring
+    command:
+      - "--path.rootfs=/host"
+    pid: host
+    expose:
+      - "9100"
+    volumes:
+      - /:/host:ro
+
+  dcgm-exporter:
+    image: nvcr.io/nvidia/k8s/dcgm-exporter:4.5.3-4.8.2-distroless
+    profiles:
+      - monitoring
+    gpus: all
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    expose:
+      - "9400"
+
 volumes:
   vibe_postgres:
   vibe_qdrant:
   vibe_storage:
+  vibe_ollama:
+  vibe_prometheus:
+  vibe_grafana:

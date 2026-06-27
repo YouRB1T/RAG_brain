@@ -1,4 +1,4 @@
-import type { EmbeddingResult } from '../embedding-service/glm-embedding-provider.js';
+import type { EmbeddingResult } from '../../shared/embedding/types.js';
 import type { ChunkVectorPoint } from '../../shared/vector/qdrant-vector-store.js';
 import type { DeepIndexedChunk, IndexedProjectFile } from '../../shared/database/indexer-repository.js';
 

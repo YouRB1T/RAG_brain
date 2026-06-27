@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createServiceApp, loadServiceConfig } from '../../shared/index.js';
-import type { EmbeddingResult } from './glm-embedding-provider.js';
+import type { EmbeddingResult } from '../../shared/embedding/types.js';
 
 export type EmbeddingProvider = {
   embed(texts: string[]): Promise<EmbeddingResult>;

@@ -32,6 +32,14 @@ class FakeRepository implements DeepIndexRepository {
     this.savedChunks.push(...input.chunks);
   }
 
+  public async updateJobProgress(input: {
+    progress: { currentStep: string; percent: number; completedItems?: number; totalItems?: number };
+  }): Promise<void> {
+    this.events.push(
+      `progress:${input.progress.currentStep}:${input.progress.percent}:${input.progress.completedItems ?? 0}/${input.progress.totalItems ?? 0}`
+    );
+  }
+
   public async markDeepIndexFailed(input: { projectId: string; jobId: string }): Promise<void> {
     this.events.push(`failed:${input.projectId}:${input.jobId}`);
   }
@@ -81,7 +89,13 @@ describe('DeepIndexer', () => {
 
     expect(result).toEqual({ fileCount: 1, chunkCount: 2 });
     expect(reader.paths).toEqual(['/data/storage/projects/project_123/source/src/index.ts']);
-    expect(repository.events).toEqual(['running:job_deep', 'list:project_123', 'saved:project_123:2']);
+    expect(repository.events).toEqual([
+      'running:job_deep',
+      'list:project_123',
+      'progress:chunking-files:52:0/1',
+      'progress:chunking-files:90:1/1',
+      'saved:project_123:2'
+    ]);
     expect(repository.savedChunks.map((chunk) => [chunk.fileId, chunk.startLine, chunk.endLine, chunk.text])).toEqual([
       ['file_1', 1, 2, 'one\ntwo'],
       ['file_1', 3, 3, 'three']
@@ -105,7 +119,13 @@ describe('DeepIndexer', () => {
       snapshotPath: '/data/storage/projects/project_123/source'
     });
 
-    expect(repository.events).toEqual(['running:job_deep', 'list:project_123', 'saved:project_123:2']);
+    expect(repository.events).toEqual([
+      'running:job_deep',
+      'list:project_123',
+      'progress:chunking-files:52:0/1',
+      'progress:chunking-files:90:1/1',
+      'saved:project_123:2'
+    ]);
     expect(vectorIndexer.calls).toEqual([
       {
         projectId: 'project_123',
@@ -129,6 +149,11 @@ describe('DeepIndexer', () => {
       })
     ).rejects.toThrow('cannot read file');
 
-    expect(repository.events).toEqual(['running:job_deep', 'list:project_123', 'failed:project_123:job_deep']);
+    expect(repository.events).toEqual([
+      'running:job_deep',
+      'list:project_123',
+      'progress:chunking-files:52:0/1',
+      'failed:project_123:job_deep'
+    ]);
   });
 });

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1280" viewBox="0 0 2200 1280" role="img" aria-labelledby="title desc">
+  <title id="title">Индексация и чанкинг исходного кода</title>
+  <desc id="desc">Как проект превращается из архива или Git snapshot в файлы, чанки, эмбеддинги и векторный индекс.</desc>
+  <defs>
+    <marker id="arrow-green" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#0F6B5A"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#B7671E"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#65736F"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-16%" width="120%" height="132%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#0E1B18" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .lane { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 2; }
+      .title { font: 800 34px Arial, sans-serif; fill: #0F241F; }
+      .subtitle { font: 500 20px Arial, sans-serif; fill: #596A66; }
+      .lane-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .lane-note { font: 500 17px Arial, sans-serif; fill: #596A66; }
+      .box { fill: #FFFFFF; stroke: #D5E2DC; stroke-width: 2.6; filter: url(#shadow); }
+      .soft { fill: #EAF7F2; stroke: #A7D9C7; stroke-width: 2.8; filter: url(#shadow); }
+      .queue { fill: #FFF0DB; stroke: #E2A35B; stroke-width: 2.8; filter: url(#shadow); }
+      .store { fill: #E8F1FB; stroke: #AFC6E8; stroke-width: 2.6; filter: url(#shadow); }
+      .vector { fill: #F1ECFF; stroke: #C9BAF3; stroke-width: 2.6; filter: url(#shadow); }
+      .result { fill: #E8F7F2; stroke: #9FD8C4; stroke-width: 2.8; filter: url(#shadow); }
+      .model { fill: #0E1B18; stroke: #0E1B18; stroke-width: 2.6; filter: url(#shadow); }
+      .note { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 2; filter: url(#shadow); }
+      .num { fill: #0F6B5A; }
+      .num-orange { fill: #B7671E; }
+      .num-text { font: 800 18px Arial, sans-serif; fill: #FFFFFF; }
+      .card-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .card-title-small { font: 800 21px Arial, sans-serif; fill: #0F241F; }
+      .card-title-light { font: 800 24px Arial, sans-serif; fill: #FFFFFF; }
+      .card-body { font: 400 18px Arial, sans-serif; fill: #4F615D; }
+      .card-body-light { font: 400 17px Arial, sans-serif; fill: #DCE8E4; }
+      .arrow { fill: none; stroke: #0F6B5A; stroke-width: 4; marker-end: url(#arrow-green); }
+      .queue-arrow { fill: none; stroke: #B7671E; stroke-width: 4; marker-end: url(#arrow-orange); }
+      .data-arrow { fill: none; stroke: #0F6B5A; stroke-width: 3.4; marker-end: url(#arrow-green); }
+      .status-arrow { fill: none; stroke: #65736F; stroke-width: 3; stroke-dasharray: 10 9; marker-end: url(#arrow-gray); }
+      .pill { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 1.6; }
+      .pill-text { font: 800 16px Arial, sans-serif; fill: #0F6B5A; }
+      .pill-orange-text { font: 800 16px Arial, sans-serif; fill: #B7671E; }
+      .pill-gray-text { font: 800 16px Arial, sans-serif; fill: #596A66; }
+      .legend-bg { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 1.8; }
+      .legend { font: 500 19px Arial, sans-serif; fill: #384A46; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="2200" height="1280"/>
+  <text class="title" x="70" y="70" text-anchor="start">Индексация и чанкинг исходного кода</text>
+  <text class="subtitle" x="70" y="108" text-anchor="start">Как проект превращается из архива или Git snapshot в файлы, чанки, эмбеддинги и векторный индекс.</text>
+<rect class="lane" x="36" y="145" width="2128" height="400" rx="26"/>
+<text class="lane-title" x="76" y="191" text-anchor="start">Quick index: быстро понять состав проекта</text>
+<rect class="queue" x="90" y="265" width="260" height="116" rx="16"/>
+<circle class="num-orange" cx="124" cy="303" r="20"/>
+<text class="num-text" x="124" y="310" text-anchor="middle">1</text>
+<text class="card-title" x="156" y="311" text-anchor="start">Redis/BullMQ</text>
+<text class="card-body" x="220" y="345" text-anchor="middle">quick-index</text>
+<text class="card-body" x="220" y="371" text-anchor="middle">job</text>
+<rect class="store" x="430" y="265" width="270" height="116" rx="16"/>
+<circle class="num" cx="464" cy="303" r="20"/>
+<text class="num-text" x="464" y="310" text-anchor="middle">2</text>
+<text class="card-title" x="496" y="311" text-anchor="start">Local Storage</text>
+<text class="card-body" x="565" y="345" text-anchor="middle">source snapshot</text>
+<text class="card-body" x="565" y="371" text-anchor="middle">zip/Git import</text>
+<rect class="box" x="780" y="265" width="290" height="116" rx="16"/>
+<circle class="num" cx="814" cy="303" r="20"/>
+<text class="num-text" x="814" y="310" text-anchor="middle">3</text>
+<text class="card-title" x="846" y="311" text-anchor="start">Scanner</text>
+<text class="card-body" x="925" y="345" text-anchor="middle">ignore rules</text>
+<text class="card-body" x="925" y="371" text-anchor="middle">size/binary filters</text>
+<rect class="box" x="1150" y="265" width="300" height="116" rx="16"/>
+<circle class="num" cx="1184" cy="303" r="20"/>
+<text class="num-text" x="1184" y="310" text-anchor="middle">4</text>
+<text class="card-title" x="1216" y="311" text-anchor="start">File metadata</text>
+<text class="card-body" x="1300" y="345" text-anchor="middle">path, language</text>
+<text class="card-body" x="1300" y="371" text-anchor="middle">hash, priority</text>
+<rect class="store" x="1530" y="265" width="300" height="116" rx="16"/>
+<circle class="num" cx="1564" cy="303" r="20"/>
+<text class="num-text" x="1564" y="310" text-anchor="middle">5</text>
+<text class="card-title" x="1596" y="311" text-anchor="start">Postgres</text>
+<text class="card-body" x="1680" y="345" text-anchor="middle">files table</text>
+<text class="card-body" x="1680" y="371" text-anchor="middle">job progress</text>
+<path class="queue-arrow" d="M350 323 H430"/>
+<rect class="pill" x="356" y="220" width="120" height="34" rx="10"/>
+<text class="pill-orange-text" x="416" y="243" text-anchor="middle">job</text>
+<path class="arrow" d="M700 323 H780"/>
+<rect class="pill" x="708" y="220" width="142" height="34" rx="10"/>
+<text class="pill-text" x="779" y="243" text-anchor="middle">read files</text>
+<path class="arrow" d="M1070 323 H1150"/>
+<rect class="pill" x="1082" y="220" width="134" height="34" rx="10"/>
+<text class="pill-text" x="1149" y="243" text-anchor="middle">scan result</text>
+<path class="arrow" d="M1450 323 H1530"/>
+<rect class="pill" x="1460" y="220" width="118" height="34" rx="10"/>
+<text class="pill-text" x="1519" y="243" text-anchor="middle">upsert</text>
+
+<rect class="lane" x="36" y="595" width="2128" height="510" rx="26"/>
+<text class="lane-title" x="76" y="641" text-anchor="start">Deep index: сделать чанки и векторы</text>
+<rect class="queue" x="90" y="735" width="260" height="116" rx="16"/>
+<circle class="num-orange" cx="124" cy="773" r="20"/>
+<text class="num-text" x="124" y="780" text-anchor="middle">1</text>
+<text class="card-title" x="156" y="781" text-anchor="start">Redis/BullMQ</text>
+<text class="card-body" x="220" y="815" text-anchor="middle">deep-index</text>
+<text class="card-body" x="220" y="841" text-anchor="middle">job</text>
+<rect class="box" x="430" y="735" width="270" height="116" rx="16"/>
+<circle class="num" cx="464" cy="773" r="20"/>
+<text class="num-text" x="464" y="780" text-anchor="middle">2</text>
+<text class="card-title" x="496" y="781" text-anchor="start">Read files</text>
+<text class="card-body" x="565" y="815" text-anchor="middle">приоритет README,</text>
+<text class="card-body" x="565" y="841" text-anchor="middle">config, entrypoints</text>
+<rect class="box" x="780" y="735" width="290" height="116" rx="16"/>
+<circle class="num" cx="814" cy="773" r="20"/>
+<text class="num-text" x="814" y="780" text-anchor="middle">3</text>
+<text class="card-title" x="846" y="781" text-anchor="start">Line chunker</text>
+<text class="card-body" x="925" y="815" text-anchor="middle">line budget</text>
+<text class="card-body" x="925" y="841" text-anchor="middle">char budget</text>
+<rect class="box" x="1150" y="735" width="300" height="116" rx="16"/>
+<circle class="num" cx="1184" cy="773" r="20"/>
+<text class="num-text" x="1184" y="780" text-anchor="middle">4</text>
+<text class="card-title" x="1216" y="781" text-anchor="start">Chunks</text>
+<text class="card-body" x="1300" y="815" text-anchor="middle">stable id</text>
+<text class="card-body" x="1300" y="841" text-anchor="middle">text + line range</text>
+<rect class="box" x="1530" y="735" width="300" height="116" rx="16"/>
+<circle class="num" cx="1564" cy="773" r="20"/>
+<text class="num-text" x="1564" y="780" text-anchor="middle">5</text>
+<text class="card-title" x="1596" y="781" text-anchor="start">Embedding</text>
+<text class="card-body" x="1680" y="815" text-anchor="middle">Ollama/GLM</text>
+<text class="card-body" x="1680" y="841" text-anchor="middle">changed chunks only</text>
+<rect class="vector" x="1900" y="735" width="210" height="116" rx="16"/>
+<circle class="num" cx="1934" cy="773" r="20"/>
+<text class="num-text" x="1934" y="780" text-anchor="middle">6</text>
+<text class="card-title" x="1966" y="781" text-anchor="start">Qdrant</text>
+<text class="card-body" x="2005" y="815" text-anchor="middle">vectors</text>
+<text class="card-body" x="2005" y="841" text-anchor="middle">payload</text>
+<path class="queue-arrow" d="M350 793 H430"/>
+<rect class="pill" x="356" y="690" width="120" height="34" rx="10"/>
+<text class="pill-orange-text" x="416" y="713" text-anchor="middle">job</text>
+<path class="arrow" d="M700 793 H780"/>
+<rect class="pill" x="704" y="690" width="148" height="34" rx="10"/>
+<text class="pill-text" x="778" y="713" text-anchor="middle">file content</text>
+<path class="arrow" d="M1070 793 H1150"/>
+<rect class="pill" x="1088" y="690" width="116" height="34" rx="10"/>
+<text class="pill-text" x="1146" y="713" text-anchor="middle">chunks</text>
+<path class="arrow" d="M1450 793 H1530"/>
+<rect class="pill" x="1456" y="690" width="152" height="34" rx="10"/>
+<text class="pill-text" x="1532" y="713" text-anchor="middle">texts batch</text>
+<path class="arrow" d="M1830 793 H1900"/>
+<rect class="pill" x="1834" y="690" width="100" height="34" rx="10"/>
+<text class="pill-text" x="1884" y="713" text-anchor="middle">vectors</text>
+<path class="data-arrow" d="M1300 851 V960 H1680 V851"/>
+<rect class="pill" x="1378" y="943" width="214" height="34" rx="10"/>
+<text class="pill-text" x="1485" y="966" text-anchor="middle">save chunks in Postgres</text>
+
+<rect class="legend-bg" x="76" y="1160" width="2048" height="44" rx="12"/>
+<text class="legend" x="102" y="1189" text-anchor="start">Итог: quick-index дает карту проекта, deep-index делает чанки с устойчивыми id, затем эмбеддинги попадают в Qdrant, а текст и статус остаются в Postgres.</text>
+</svg>

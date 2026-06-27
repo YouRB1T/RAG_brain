@@ -1,0 +1,58 @@
+C4Container
+title C4: сервисная архитектура веб-системы анализа проектов
+
+Person(user, "Пользователь", "Новый сотрудник, наставник или руководитель")
+System_Ext(model, "Ollama / GLM", "Провайдер эмбеддингов и генерации ответов")
+
+System_Boundary(app, "Веб-система анализа программных проектов") {
+  Container(frontend, "Frontend", "Vite + TypeScript", "Импорт проекта, вопросы, просмотр отчета")
+  Container(gateway, "API Gateway", "Fastify", "Единая публичная точка входа для браузера")
+
+  Container(import_service, "Import Service", "Fastify", "Принимает zip/Git и создает snapshot проекта")
+  Container(orchestrator, "Orchestrator Service", "Fastify", "Планирует indexing jobs и хранит статусы проектов")
+  Container(indexer, "Indexer Service", "BullMQ worker + Fastify", "Сканирует файлы, строит чанки и запускает векторизацию")
+  Container(embedding, "Embedding Service", "Fastify", "Единый интерфейс к Ollama или GLM embeddings")
+  Container(retrieval, "Retrieval Service", "Fastify", "Лексический и векторный RAG-поиск")
+  Container(report, "Report Service", "BullMQ worker + Fastify", "Генерирует markdown-отчет и evidence.json")
+
+  ContainerDb(postgres, "Postgres", "SQL database", "Проекты, импорты, jobs, файлы, чанки, отчеты, история запросов")
+  Container(redis, "Redis / BullMQ", "Queue", "Очереди quick-index, deep-index и report jobs")
+  ContainerDb(qdrant, "Qdrant", "Vector database", "Векторы чанков и compact payload")
+  Container(storage, "Local Storage", "File storage", "Архивы, source snapshots, отчетные артефакты")
+}
+
+Rel(user, frontend, "Работает через браузер", "HTTP")
+Rel(frontend, gateway, "Отправляет импорт, статус, вопросы и запросы отчета", "HTTP /api")
+
+Rel(gateway, import_service, "Передает zip-архив или Git URL", "HTTP")
+Rel(gateway, orchestrator, "Запрашивает список проектов и статус индексации", "HTTP")
+Rel(gateway, retrieval, "Передает вопрос по проекту", "HTTP")
+Rel(gateway, report, "Создает или получает отчет", "HTTP")
+
+Rel(import_service, storage, "Сохраняет архив и snapshot проекта", "files")
+Rel(import_service, postgres, "Создает project/import records", "SQL")
+Rel(import_service, orchestrator, "Запрашивает план индексирования", "HTTP")
+
+Rel(orchestrator, postgres, "Сохраняет jobs и статусы проекта", "SQL")
+Rel(orchestrator, redis, "Ставит quick-index job", "BullMQ")
+
+Rel(redis, indexer, "Передает quick-index и deep-index jobs", "BullMQ")
+Rel(indexer, storage, "Читает snapshot проекта", "files")
+Rel(indexer, postgres, "Сохраняет файлы, чанки и progress", "SQL")
+Rel(indexer, embedding, "Отправляет тексты чанков", "HTTP")
+Rel(embedding, model, "Запрашивает embeddings", "HTTP API")
+Rel(embedding, indexer, "Возвращает vectors", "HTTP")
+Rel(indexer, qdrant, "Сохраняет vectors + compact payload", "HTTP")
+
+Rel(retrieval, postgres, "Lexical search, тексты чанков, история запросов", "SQL")
+Rel(retrieval, embedding, "Отправляет текст вопроса", "HTTP")
+Rel(embedding, retrieval, "Возвращает query vector", "HTTP")
+Rel(retrieval, qdrant, "Vector search по чанкам", "HTTP")
+Rel(retrieval, gateway, "Возвращает answer + evidence", "HTTP")
+
+Rel(report, redis, "Создает report job", "BullMQ")
+Rel(redis, report, "Запускает генерацию отчета", "BullMQ")
+Rel(report, retrieval, "Запрашивает evidence по разделам отчета", "HTTP")
+Rel(report, postgres, "Сохраняет status, progress и artifacts metadata", "SQL")
+Rel(report, storage, "Сохраняет markdown-отчет и evidence.json", "files")
+Rel(report, gateway, "Возвращает готовый отчет", "HTTP")

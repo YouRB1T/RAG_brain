@@ -36,15 +36,31 @@ const gitImportBodySchema = z.object({
   url: z.string().url()
 });
 const projectParamsSchema = z.object({ projectId: z.string().min(1) });
+const reportDocumentParamsSchema = projectParamsSchema.extend({
+  reportId: z.string().min(1),
+  fileName: z.string().regex(/^[a-z0-9-]+\.pdf$/)
+});
 const chunkParamsSchema = projectParamsSchema.extend({ chunkId: z.string().min(1) });
 const projectQueryBodySchema = z.object({
   query: z.string().trim().min(1),
   limit: z.number().int().min(1).max(50).optional()
 });
+const projectRenameBodySchema = z.object({
+  displayName: z.string().trim().max(80)
+});
 
 export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): FastifyInstance {
   const config = loadServiceConfig('api-gateway', options.env);
   const app = createServiceApp(config);
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('Access-Control-Allow-Origin', '*');
+    reply.header('Access-Control-Allow-Methods', 'GET,POST,PATCH,OPTIONS');
+    reply.header('Access-Control-Allow-Headers', 'content-type,authorization');
+
+    if (request.method === 'OPTIONS') {
+      return reply.status(204).send();
+    }
+  });
   void app.register(multipart, {
     limits: {
       files: 1,
@@ -86,6 +102,10 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     return reply.status(202).send(result);
   });
 
+  app.get('/api/projects', async () => {
+    return orchestratorClient.listProjects();
+  });
+
   app.get('/api/projects/:projectId/status', async (request, reply) => {
     const params = z.object({ projectId: z.string().min(1) }).parse(request.params);
     const status = await orchestratorClient.getProjectStatus(params.projectId);
@@ -97,6 +117,30 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     }
 
     return status;
+  });
+
+  app.patch('/api/projects/:projectId', async (request, reply) => {
+    const params = projectParamsSchema.parse(request.params);
+    const parsed = projectRenameBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: 'invalid_request',
+        message: 'displayName is required'
+      });
+    }
+
+    const project = await orchestratorClient.renameProject({
+      projectId: params.projectId,
+      displayName: parsed.data.displayName
+    });
+    if (!project) {
+      return reply.status(404).send({
+        error: 'not_found',
+        projectId: params.projectId
+      });
+    }
+
+    return project;
   });
 
   app.get('/api/projects/:projectId/files', async (request) => {
@@ -115,6 +159,11 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     }
 
     return chunk;
+  });
+
+  app.get('/api/projects/:projectId/query-history', async (request) => {
+    const params = projectParamsSchema.parse(request.params);
+    return retrievalClient.listQueryHistory(params.projectId);
   });
 
   app.post('/api/projects/:projectId/query', async (request, reply) => {
@@ -151,6 +200,19 @@ export function createApiGatewayApp(options: CreateApiGatewayAppOptions = {}): F
     }
 
     return report;
+  });
+
+  app.get('/api/projects/:projectId/reports/:reportId/documents/:fileName', async (request, reply) => {
+    const params = reportDocumentParamsSchema.parse(request.params);
+    const document = await reportClient.getReportDocument(params);
+    if (!document) {
+      return reply.status(404).send({ error: 'not_found' });
+    }
+
+    return reply
+      .header('content-type', document.contentType)
+      .header('content-disposition', `inline; filename="${params.fileName}"`)
+      .send(document.body);
   });
 
   for (const route of routeStubs) {

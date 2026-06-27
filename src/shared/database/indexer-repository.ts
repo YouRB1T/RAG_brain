@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { JobRecord, JobStatus, JobType } from './job-repository.js';
+import { makeProgressSnapshot, type ProgressSnapshot } from '../progress.js';
 
 export type IndexedFileMetadata = {
   path: string;
@@ -41,6 +42,12 @@ export type MarkJobFailedInput = {
   jobId: string;
 };
 
+export type UpdateJobProgressInput = {
+  projectId: string;
+  jobId: string;
+  progress: ProgressSnapshot;
+};
+
 export type IndexerQueryClient = {
   query<T = unknown>(text: string, params?: unknown[]): Promise<{ rows: T[] }>;
 };
@@ -66,10 +73,35 @@ export class IndexerRepository {
     await this.client.query(
       `
 UPDATE jobs
-SET status = 'running', attempts = attempts + 1, updated_at = now()
+SET
+  status = 'running',
+  attempts = attempts + 1,
+  payload = jsonb_set(
+    payload,
+    '{progress}',
+    jsonb_build_object(
+      'source', 'backend',
+      'stage', CASE WHEN type = 'quick-index' THEN 'quick-indexing' ELSE 'deep-indexing' END,
+      'currentStep', CASE WHEN type = 'quick-index' THEN 'scanning-files' ELSE 'chunking-files' END,
+      'percent', CASE WHEN type = 'quick-index' THEN 28 ELSE 52 END
+    ),
+    true
+  ),
+  updated_at = now()
 WHERE id = $1
 `,
       [jobId]
+    );
+  }
+
+  public async updateJobProgress(input: UpdateJobProgressInput): Promise<void> {
+    await this.client.query(
+      `
+UPDATE jobs
+SET payload = jsonb_set(payload, '{progress}', $3::jsonb, true), updated_at = now()
+WHERE id = $1 AND project_id = $2
+`,
+      [input.jobId, input.projectId, stringifyJsonb(input.progress)]
     );
   }
 
@@ -104,10 +136,25 @@ DO UPDATE SET
       await this.client.query(
         `
 UPDATE jobs
-SET status = 'completed', updated_at = now()
+SET
+  status = 'completed',
+  payload = jsonb_set(payload, '{progress}', $3::jsonb, true),
+  updated_at = now()
 WHERE id = $1 AND project_id = $2
 `,
-        [input.jobId, input.projectId]
+        [
+          input.jobId,
+          input.projectId,
+          stringifyJsonb(
+            makeProgressSnapshot({
+              stage: 'quick-indexing',
+              currentStep: 'quick-index-completed',
+              percent: 45,
+              completedItems: input.files.length,
+              totalItems: input.files.length
+            })
+          )
+        ]
       );
 
       await this.client.query(
@@ -130,13 +177,30 @@ WHERE id = $1
     const result = await this.client.query<JobRow>(
       `
 UPDATE jobs
-SET status = 'queued', updated_at = now()
+SET
+  status = 'queued',
+  payload = jsonb_set(
+    payload,
+    '{progress}',
+    $2::jsonb,
+    true
+  ),
+  updated_at = now()
 WHERE project_id = $1
   AND type = 'deep-index'
   AND status = 'waiting'
 RETURNING id, type, status, payload, created_at
 `,
-      [projectId]
+      [
+        projectId,
+        stringifyJsonb(
+          makeProgressSnapshot({
+            stage: 'deep-indexing',
+            currentStep: 'queued',
+            percent: 50
+          })
+        )
+      ]
     );
 
     return result.rows.map((row) => ({
@@ -238,10 +302,25 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       await this.client.query(
         `
 UPDATE jobs
-SET status = 'completed', updated_at = now()
+SET
+  status = 'completed',
+  payload = jsonb_set(payload, '{progress}', $3::jsonb, true),
+  updated_at = now()
 WHERE id = $1 AND project_id = $2
 `,
-        [input.jobId, input.projectId]
+        [
+          input.jobId,
+          input.projectId,
+          stringifyJsonb(
+            makeProgressSnapshot({
+              stage: 'completed',
+              currentStep: 'ready',
+              percent: 100,
+              completedItems: input.chunks.length,
+              totalItems: input.chunks.length
+            })
+          )
+        ]
       );
 
       await this.client.query(
@@ -266,10 +345,28 @@ WHERE id = $1
       await this.client.query(
         `
 UPDATE jobs
-SET status = 'failed', updated_at = now()
+SET
+  status = 'failed',
+  payload = jsonb_set(
+    payload,
+    '{progress}',
+    $3::jsonb,
+    true
+  ),
+  updated_at = now()
 WHERE id = $1 AND project_id = $2
 `,
-        [input.jobId, input.projectId]
+        [
+          input.jobId,
+          input.projectId,
+          stringifyJsonb(
+            makeProgressSnapshot({
+              stage: 'partial',
+              currentStep: 'deep-index-failed',
+              percent: 100
+            })
+          )
+        ]
       );
       await this.client.query(
         `
@@ -292,10 +389,28 @@ WHERE id = $1
       await this.client.query(
         `
 UPDATE jobs
-SET status = 'failed', updated_at = now()
+SET
+  status = 'failed',
+  payload = jsonb_set(
+    payload,
+    '{progress}',
+    $3::jsonb,
+    true
+  ),
+  updated_at = now()
 WHERE id = $1 AND project_id = $2
 `,
-        [input.jobId, input.projectId]
+        [
+          input.jobId,
+          input.projectId,
+          stringifyJsonb(
+            makeProgressSnapshot({
+              stage: 'failed',
+              currentStep: 'quick-index-failed',
+              percent: 100
+            })
+          )
+        ]
       );
       await this.client.query(
         `
@@ -311,6 +426,10 @@ WHERE id = $1
       throw error;
     }
   }
+}
+
+function stringifyJsonb(value: unknown): string {
+  return JSON.stringify(value);
 }
 
 function createFileId(projectId: string, filePath: string): string {

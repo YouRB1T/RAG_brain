@@ -1,14 +1,4 @@
-export type EmbeddingVector = {
-  index: number;
-  vector: number[];
-};
-
-export type EmbeddingResult = {
-  provider: 'glm';
-  model: string;
-  dimensions: number;
-  embeddings: EmbeddingVector[];
-};
+import type { EmbeddingResult } from '../../shared/embedding/types.js';
 
 export type GlmEmbeddingProviderOptions = {
   apiKey: string;

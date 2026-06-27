@@ -1,14 +1,9 @@
 import { loadServiceConfig } from '../../shared/index.js';
 import { createEmbeddingServiceApp } from './app.js';
-import { GlmEmbeddingProvider } from './glm-embedding-provider.js';
+import { createEmbeddingProvider } from './embedding-provider-factory.js';
 
 const config = loadServiceConfig('embedding-service');
-const provider = new GlmEmbeddingProvider({
-  apiKey: process.env.GLM_API_KEY ?? '',
-  baseUrl: config.glmBaseUrl,
-  model: config.glmEmbeddingModel,
-  dimensions: config.glmEmbeddingDimensions
-});
+const provider = createEmbeddingProvider(config);
 const app = createEmbeddingServiceApp({ provider });
 
 await app.listen({ host: config.host, port: config.port });

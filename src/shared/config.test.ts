@@ -60,6 +60,31 @@ describe('loadServiceConfig', () => {
     expect(JSON.stringify(config)).not.toContain('secret-key');
   });
 
+  it('loads GLM Coding API answer settings without exposing the key', () => {
+    const config = loadServiceConfig('retrieval-service', {
+      GLM_ANSWER_API_KEY: 'secret-key',
+      GLM_ANSWER_BASE_URL: 'https://api.z.ai/api/coding/paas/v4',
+      GLM_ANSWER_MODEL: 'glm-5.2'
+    });
+
+    expect(config.glmAnswerApiKeyConfigured).toBe(true);
+    expect(config.glmAnswerBaseUrl).toBe('https://api.z.ai/api/coding/paas/v4');
+    expect(config.glmAnswerModel).toBe('glm-5.2');
+    expect(JSON.stringify(config)).not.toContain('secret-key');
+  });
+
+  it('loads optional PDF and PlantUML runtime settings', () => {
+    const config = loadServiceConfig('report-service', {
+      PDF_FONT_REGULAR_PATH: 'C:/fonts/regular.ttf',
+      PDF_FONT_BOLD_PATH: 'C:/fonts/bold.ttf',
+      PLANTUML_COMMAND: 'plantuml'
+    });
+
+    expect(config.pdfFontRegularPath).toBe('C:/fonts/regular.ttf');
+    expect(config.pdfFontBoldPath).toBe('C:/fonts/bold.ttf');
+    expect(config.plantumlCommand).toBe('plantuml');
+  });
+
   it('rejects invalid port values', () => {
     expect(() =>
       loadServiceConfig('api-gateway', { API_GATEWAY_PORT: 'nope' })

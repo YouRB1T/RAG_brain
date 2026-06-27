@@ -4,18 +4,30 @@ import { createServiceApp, loadServiceConfig } from '../../shared/index.js';
 import type {
   ChunkDetail,
   LexicalSearchResult,
+  QueryHistoryItem,
   ProjectFilesResult
 } from '../../shared/database/retrieval-repository.js';
 import type { HybridQueryResult } from './hybrid-retriever.js';
+import type { ProjectAnswer } from './answering-retriever.js';
 
 export type RetrievalProjectRepository = {
   listProjectFiles(projectId: string): Promise<ProjectFilesResult>;
   getChunk(input: { projectId: string; chunkId: string }): Promise<ChunkDetail | null>;
   lexicalSearch(input: { projectId: string; query: string; limit: number }): Promise<LexicalSearchResult>;
+  saveQueryHistory?(input: {
+    projectId: string;
+    query: string;
+    response: (LexicalSearchResult | HybridQueryResult) & { answer?: ProjectAnswer };
+  }): Promise<void>;
+  listQueryHistory?(projectId: string, limit?: number): Promise<QueryHistoryItem[]>;
 };
 
 export type RetrievalQueryService = {
-  queryProject(input: { projectId: string; query: string; limit: number }): Promise<LexicalSearchResult | HybridQueryResult>;
+  queryProject(input: {
+    projectId: string;
+    query: string;
+    limit: number;
+  }): Promise<(LexicalSearchResult | HybridQueryResult) & { answer?: ProjectAnswer }>;
 };
 
 export type CreateRetrievalServiceAppOptions = {
@@ -32,7 +44,8 @@ const chunkParamsSchema = projectParamsSchema.extend({
 });
 const queryBodySchema = z.object({
   query: z.string().trim().min(1),
-  limit: z.number().int().min(1).max(50).optional().default(10)
+  limit: z.number().int().min(1).max(50).optional().default(10),
+  persistHistory: z.boolean().optional().default(true)
 });
 
 export function createRetrievalServiceApp(options: CreateRetrievalServiceAppOptions): FastifyInstance {
@@ -56,6 +69,18 @@ export function createRetrievalServiceApp(options: CreateRetrievalServiceAppOpti
     return chunk;
   });
 
+  app.get('/internal/v1/projects/:projectId/query-history', async (request) => {
+    const params = projectParamsSchema.parse(request.params);
+    const history = options.repository.listQueryHistory
+      ? await options.repository.listQueryHistory(params.projectId)
+      : [];
+
+    return {
+      projectId: params.projectId,
+      history
+    };
+  });
+
   app.post('/internal/v1/projects/:projectId/query', async (request, reply) => {
     const params = projectParamsSchema.parse(request.params);
     const parsed = queryBodySchema.safeParse(request.body);
@@ -66,7 +91,7 @@ export function createRetrievalServiceApp(options: CreateRetrievalServiceAppOpti
       });
     }
 
-    return (options.queryService ?? {
+    const result = await (options.queryService ?? {
       queryProject: (input: { projectId: string; query: string; limit: number }) =>
         options.repository.lexicalSearch(input)
     }).queryProject({
@@ -74,6 +99,15 @@ export function createRetrievalServiceApp(options: CreateRetrievalServiceAppOpti
       query: parsed.data.query,
       limit: parsed.data.limit
     });
+    if (parsed.data.persistHistory && options.repository.saveQueryHistory) {
+      await options.repository.saveQueryHistory({
+        projectId: params.projectId,
+        query: parsed.data.query,
+        response: result
+      });
+    }
+
+    return result;
   });
 
   return app;

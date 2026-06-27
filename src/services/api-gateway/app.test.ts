@@ -8,6 +8,7 @@ import type {
 } from './import-client.js';
 import type { OrchestratorServiceClient, ProjectStatusResult } from './orchestrator-client.js';
 import type {
+  QueryHistoryResult,
   ProjectChunkResult,
   ProjectFilesResult,
   ProjectQueryInput,
@@ -50,6 +51,43 @@ class FakeImportClient implements ImportServiceClient {
 }
 
 class FakeOrchestratorClient implements OrchestratorServiceClient {
+  public readonly renameInputs: Array<{ projectId: string; displayName: string }> = [];
+
+  public async listProjects() {
+    return {
+      projects: [
+        {
+          projectId: 'project_ready',
+          sourceType: 'zip',
+          sourceRef: 'demo.zip',
+          displayName: 'Demo Archive',
+          status: 'ready',
+          activity: {
+            kind: 'idle',
+            status: 'ready',
+            label: 'готово'
+          },
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:10:00.000Z'
+        },
+        {
+          projectId: 'project_git',
+          sourceType: 'git',
+          sourceRef: 'https://github.com/example/project.git',
+          displayName: null,
+          status: 'partial',
+          activity: {
+            kind: 'indexing',
+            status: 'partial',
+            label: 'частично готово'
+          },
+          createdAt: '2026-05-31T00:00:00.000Z',
+          updatedAt: '2026-05-31T00:10:00.000Z'
+        }
+      ]
+    };
+  }
+
   public async getProjectStatus(projectId: string): Promise<ProjectStatusResult | null> {
     if (projectId === 'missing') {
       return null;
@@ -59,8 +97,37 @@ class FakeOrchestratorClient implements OrchestratorServiceClient {
       projectId,
       sourceType: 'git',
       sourceRef: 'https://github.com/example/project.git',
+      displayName: 'Credit Handler',
       status: 'quick-indexing',
-      jobs: { queued: 1, waiting: 1 }
+      jobs: { queued: 1, waiting: 1 },
+      progress: {
+        source: 'backend',
+        stage: 'quick-indexing',
+        currentStep: 'queued',
+        percent: 22
+      }
+    };
+  }
+
+  public async renameProject(input: { projectId: string; displayName: string }) {
+    this.renameInputs.push(input);
+    if (input.projectId === 'missing') {
+      return null;
+    }
+
+    return {
+      projectId: input.projectId,
+      sourceType: 'git',
+      sourceRef: 'https://github.com/example/project.git',
+      displayName: input.displayName,
+      status: 'ready',
+      activity: {
+        kind: 'idle',
+        status: 'ready',
+        label: 'готово'
+      },
+      createdAt: '2026-05-31T00:00:00.000Z',
+      updatedAt: '2026-06-01T00:00:00.000Z'
     };
   }
 }
@@ -120,6 +187,38 @@ class FakeRetrievalClient implements RetrievalServiceClient {
       ]
     };
   }
+
+  public async listQueryHistory(projectId: string): Promise<QueryHistoryResult> {
+    return {
+      projectId,
+      history: [
+        {
+          id: 'query_1',
+          projectId,
+          query: 'router',
+          mode: 'lexical',
+          answerStatus: null,
+          response: {
+            projectId,
+            mode: 'lexical',
+            results: [
+              {
+                chunkId: 'chunk_1',
+                fileId: 'file_1',
+                filePath: 'src/index.ts',
+                language: 'typescript',
+                startLine: 1,
+                endLine: 3,
+                text: 'matched router',
+                score: 1
+              }
+            ]
+          },
+          createdAt: '2026-06-27T07:00:00.000Z'
+        }
+      ]
+    };
+  }
 }
 
 class FakeReportClient implements ReportServiceClient {
@@ -130,7 +229,13 @@ class FakeReportClient implements ReportServiceClient {
     return {
       projectId,
       reportId: 'report_1',
-      status: 'queued'
+      status: 'queued',
+      progress: {
+        source: 'backend',
+        stage: 'queued',
+        currentStep: 'queued',
+        percent: 8
+      }
     };
   }
 
@@ -145,7 +250,20 @@ class FakeReportClient implements ReportServiceClient {
       status: 'completed',
       artifacts: { overviewMd: '# Overview' },
       evidence: [{ chunkId: 'chunk_1' }],
+      progress: {
+        source: 'backend',
+        stage: 'completed',
+        currentStep: 'completed',
+        percent: 100
+      },
       errorMessage: null
+    };
+  }
+
+  public async getReportDocument(): Promise<{ contentType: string; body: Buffer } | null> {
+    return {
+      contentType: 'application/pdf',
+      body: Buffer.from('%PDF-1.7 gateway-test')
     };
   }
 }
@@ -163,6 +281,31 @@ describe('api gateway app', () => {
     });
   });
 
+  it('allows browser requests from the frontend origin', async () => {
+    const app = createApiGatewayApp({ orchestratorClient: new FakeOrchestratorClient() });
+
+    const preflight = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/projects',
+      headers: {
+        origin: 'http://localhost:3000',
+        'access-control-request-method': 'GET'
+      }
+    });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/projects',
+      headers: {
+        origin: 'http://localhost:3000'
+      }
+    });
+
+    expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe('*');
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['access-control-allow-origin']).toBe('*');
+  });
+
   it('exposes project status from orchestrator-service', async () => {
     const app = createApiGatewayApp({ orchestratorClient: new FakeOrchestratorClient() });
 
@@ -175,8 +318,71 @@ describe('api gateway app', () => {
     expect(response.json()).toMatchObject({
       projectId: 'project_123',
       status: 'quick-indexing',
-      jobs: { queued: 1, waiting: 1 }
+      jobs: { queued: 1, waiting: 1 },
+      progress: {
+        source: 'backend',
+        stage: 'quick-indexing',
+        percent: 22
+      }
     });
+  });
+
+  it('exposes recent projects from orchestrator-service', async () => {
+    const app = createApiGatewayApp({ orchestratorClient: new FakeOrchestratorClient() });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/projects'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      projects: [
+        {
+          projectId: 'project_ready',
+          sourceType: 'zip',
+          sourceRef: 'demo.zip',
+          displayName: 'Demo Archive',
+          status: 'ready',
+          activity: {
+            kind: 'idle',
+            label: 'готово'
+          }
+        },
+        {
+          projectId: 'project_git',
+          sourceType: 'git',
+          status: 'partial',
+          activity: {
+            kind: 'indexing',
+            label: 'частично готово'
+          }
+        }
+      ]
+    });
+  });
+
+  it('renames projects through orchestrator-service', async () => {
+    const orchestratorClient = new FakeOrchestratorClient();
+    const app = createApiGatewayApp({ orchestratorClient });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/api/projects/project_123',
+      payload: { displayName: 'Credit Handler' }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      projectId: 'project_123',
+      displayName: 'Credit Handler'
+    });
+    expect(orchestratorClient.renameInputs).toEqual([
+      {
+        projectId: 'project_123',
+        displayName: 'Credit Handler'
+      }
+    ]);
   });
 
   it('returns 404 for missing project status', async () => {
@@ -300,6 +506,29 @@ describe('api gateway app', () => {
     ]);
   });
 
+  it('delegates query history reads to retrieval-service', async () => {
+    const app = createApiGatewayApp({ retrievalClient: new FakeRetrievalClient() });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/projects/project_123/query-history'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      projectId: 'project_123',
+      history: [
+        {
+          id: 'query_1',
+          query: 'router',
+          response: {
+            results: [{ text: 'matched router' }]
+          }
+        }
+      ]
+    });
+  });
+
   it('returns 404 for missing chunks and rejects empty queries', async () => {
     const app = createApiGatewayApp({ retrievalClient: new FakeRetrievalClient() });
 
@@ -336,13 +565,23 @@ describe('api gateway app', () => {
     expect(created.json()).toMatchObject({
       projectId: 'project_123',
       reportId: 'report_1',
-      status: 'queued'
+      status: 'queued',
+      progress: {
+        source: 'backend',
+        stage: 'queued',
+        percent: 8
+      }
     });
     expect(reportClient.createdProjectIds).toEqual(['project_123']);
     expect(latest.statusCode).toBe(200);
     expect(latest.json()).toMatchObject({
       status: 'completed',
-      artifacts: { overviewMd: '# Overview' }
+      artifacts: { overviewMd: '# Overview' },
+      progress: {
+        source: 'backend',
+        stage: 'completed',
+        percent: 100
+      }
     });
   });
 
@@ -356,6 +595,20 @@ describe('api gateway app', () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toMatchObject({ error: 'not_found' });
+  });
+
+  it('proxies generated PDF documents from report-service', async () => {
+    const reportClient = new FakeReportClient();
+    const app = createApiGatewayApp({ reportClient });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/projects/project_123/reports/report_1/documents/overview.pdf'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('application/pdf');
+    expect(response.body).toContain('%PDF-1.7');
   });
 });
 

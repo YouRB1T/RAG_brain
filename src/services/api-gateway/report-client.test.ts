@@ -24,4 +24,25 @@ describe('HttpReportServiceClient', () => {
       init: { method: 'POST' }
     });
   });
+
+  it('reads generated report PDF documents as binary responses', async () => {
+    const calls: string[] = [];
+    const client = new HttpReportServiceClient('http://report-service:4060', async (url) => {
+      calls.push(String(url));
+      return new Response(Buffer.from('%PDF-1.7 client-test'), {
+        status: 200,
+        headers: { 'content-type': 'application/pdf' }
+      });
+    });
+
+    const result = await client.getReportDocument({
+      projectId: 'project_123',
+      reportId: 'report_1',
+      fileName: 'overview.pdf'
+    });
+
+    expect(result?.contentType).toContain('application/pdf');
+    expect(result?.body.toString('utf8')).toContain('%PDF-1.7');
+    expect(calls[0]).toBe('http://report-service:4060/internal/v1/projects/project_123/reports/report_1/documents/overview.pdf');
+  });
 });

@@ -21,7 +21,7 @@ const scanner = new FileSystemProjectScanner({
 const repository = new IndexerRepository(pool);
 const queuePublisher = new BullMqIndexingQueuePublisher(config);
 const quickIndexer = new QuickIndexer(scanner, repository, queuePublisher);
-const vectorIndexer = config.glmApiKeyConfigured
+const vectorIndexer = config.embeddingProviderConfigured
   ? new ChunkVectorIndexer(
       new HttpEmbeddingClient(config.embeddingServiceUrl),
       new QdrantVectorStore({

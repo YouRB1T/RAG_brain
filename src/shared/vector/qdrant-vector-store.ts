@@ -41,6 +41,20 @@ type QdrantSearchResponse = {
   }>;
 };
 
+type QdrantCollectionResponse = {
+  result?: {
+    config?: {
+      params?: {
+        vectors?:
+          | {
+              size?: number;
+            }
+          | Record<string, { size?: number }>;
+      };
+    };
+  };
+};
+
 export class QdrantVectorStore {
   private readonly fetchFn: typeof fetch;
 
@@ -49,7 +63,7 @@ export class QdrantVectorStore {
   }
 
   public async ensureCollection(dimensions: number): Promise<void> {
-    await this.request(`/collections/${this.options.collectionName}`, {
+    const response = await this.requestRaw(`/collections/${this.options.collectionName}`, {
       method: 'PUT',
       body: {
         vectors: {
@@ -58,6 +72,24 @@ export class QdrantVectorStore {
         }
       }
     });
+
+    if (response.ok) {
+      return;
+    }
+
+    if (response.status !== 409) {
+      throw new Error(`Qdrant request failed: ${response.status}`);
+    }
+
+    const existing = await this.request<QdrantCollectionResponse>(`/collections/${this.options.collectionName}`, {
+      method: 'GET'
+    });
+    const existingSize = getCollectionVectorSize(existing);
+    if (existingSize !== dimensions) {
+      throw new Error(
+        `Qdrant collection ${this.options.collectionName} has vector size ${existingSize ?? 'unknown'}, expected ${dimensions}`
+      );
+    }
   }
 
   public async upsertChunks(points: ChunkVectorPoint[]): Promise<void> {
@@ -122,21 +154,28 @@ export class QdrantVectorStore {
 
   private async request<T = unknown>(
     path: string,
-    options: { method: string; body: unknown }
+    options: { method: string; body?: unknown }
   ): Promise<T> {
-    const response = await this.fetchFn(`${this.options.baseUrl}${path}`, {
-      method: options.method,
-      headers: {
-        'content-type': 'application/json'
-      },
-      body: JSON.stringify(options.body)
-    });
+    const response = await this.requestRaw(path, options);
 
     if (!response.ok) {
       throw new Error(`Qdrant request failed: ${response.status}`);
     }
 
     return (await response.json()) as T;
+  }
+
+  private async requestRaw(
+    path: string,
+    options: { method: string; body?: unknown }
+  ): Promise<Response> {
+    return this.fetchFn(`${this.options.baseUrl}${path}`, {
+      method: options.method,
+      headers: {
+        'content-type': 'application/json'
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
   }
 }
 
@@ -146,4 +185,21 @@ function createPointId(chunkId: string): string {
     16,
     20
   )}-${digest.slice(20, 32)}`;
+}
+
+function getCollectionVectorSize(payload: QdrantCollectionResponse): number | undefined {
+  const vectors = payload.result?.config?.params?.vectors;
+  if (!vectors) {
+    return undefined;
+  }
+
+  const unnamedSize = (vectors as { size?: unknown }).size;
+  if (typeof unnamedSize === 'number') {
+    return unnamedSize;
+  }
+
+  const firstVector = Object.values(vectors).find(
+    (value): value is { size?: number } => typeof value === 'object' && value !== null
+  );
+  return typeof firstVector?.size === 'number' ? firstVector.size : undefined;
 }

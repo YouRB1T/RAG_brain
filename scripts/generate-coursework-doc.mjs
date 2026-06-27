@@ -1,5 +1,8 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import yauzl from 'yauzl';
 import yazl from 'yazl';
 
@@ -55,7 +58,7 @@ const plantumlDefinitions = new Map([
       number: 4,
       caption: 'Рисунок 4 - Сервисная архитектура разрабатываемой веб-системы',
       path: 'docs/coursework/generated/service-architecture.svg',
-      mediaName: 'plantuml-service-architecture.svg',
+      mediaName: 'plantuml-service-architecture.png',
       widthEmu: '6400800',
       heightEmu: '2971800',
     },
@@ -66,7 +69,7 @@ const plantumlDefinitions = new Map([
       number: 5,
       caption: 'Рисунок 5 - Поток импорта, индексирования и формирования отчета',
       path: 'docs/coursework/generated/indexing-flow.svg',
-      mediaName: 'plantuml-indexing-flow.svg',
+      mediaName: 'plantuml-indexing-flow.png',
       widthEmu: '6400800',
       heightEmu: '2971800',
     },
@@ -77,7 +80,7 @@ const plantumlDefinitions = new Map([
       number: 6,
       caption: 'Рисунок 6 - Использование системы при адаптации ИТ-персонала',
       path: 'docs/coursework/generated/personnel-onboarding.svg',
-      mediaName: 'plantuml-personnel-onboarding.svg',
+      mediaName: 'plantuml-personnel-onboarding.png',
       widthEmu: '6400800',
       heightEmu: '2971800',
     },
@@ -114,6 +117,8 @@ const usedFigureIds = collectUsedFigureIds(coursework.bodyLines);
 const usedPlantumlIds = collectMarkerIds(coursework.bodyLines, 'PLANTUML', plantumlDefinitions);
 const usedScreenshotIds = collectMarkerIds(coursework.bodyLines, 'SCREENSHOT', screenshotDefinitions);
 const templateStyles = templatePath ? await readDocxPart(templatePath, 'word/styles.xml') : null;
+const templateNumbering = templatePath ? await readDocxPart(templatePath, 'word/numbering.xml') : null;
+const preparedPngMedia = await preparePngMedia(usedFigureIds, usedPlantumlIds);
 const documentBody = renderDocumentBody(coursework);
 
 const zip = new yazl.ZipFile();
@@ -122,13 +127,10 @@ zip.addBuffer(Buffer.from(rootRelsXml(), 'utf8'), '_rels/.rels');
 zip.addBuffer(Buffer.from(documentRelsXml(usedFigureIds, usedPlantumlIds, usedScreenshotIds), 'utf8'), 'word/_rels/document.xml.rels');
 zip.addBuffer(templateStyles ?? Buffer.from(fallbackStylesXml(), 'utf8'), 'word/styles.xml');
 zip.addBuffer(Buffer.from(settingsXml(), 'utf8'), 'word/settings.xml');
+zip.addBuffer(templateNumbering ?? Buffer.from(numberingXml(), 'utf8'), 'word/numbering.xml');
 zip.addBuffer(Buffer.from(documentXml(documentBody), 'utf8'), 'word/document.xml');
-for (const figureId of usedFigureIds) {
-  zip.addBuffer(Buffer.from(chartSvg(chartDefinitions.get(figureId)), 'utf8'), `word/media/figure-${figureId}.svg`);
-}
-for (const plantumlId of usedPlantumlIds) {
-  const definition = plantumlDefinitions.get(plantumlId);
-  zip.addBuffer(fs.readFileSync(path.resolve(definition.path)), `word/media/${definition.mediaName}`);
+for (const media of preparedPngMedia) {
+  zip.addBuffer(fs.readFileSync(media.path), `word/media/${media.mediaName}`);
 }
 for (const screenshotId of usedScreenshotIds) {
   const definition = screenshotDefinitions.get(screenshotId);
@@ -199,6 +201,89 @@ function collectMarkerIds(lines, marker, definitions) {
   }
 
   return ids;
+}
+
+async function preparePngMedia(figureIds, plantumlIds) {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'coursework-doc-assets-'));
+  const media = [];
+
+  for (const figureId of figureIds) {
+    const svg = chartSvg(chartDefinitions.get(figureId));
+    const mediaName = `figure-${figureId}.png`;
+    const outputPath = path.join(tempRoot, mediaName);
+    await renderSvgToPng({ svg, outputPath, width: 900, height: 450 });
+    media.push({ mediaName, path: outputPath });
+  }
+
+  for (const plantumlId of plantumlIds) {
+    const definition = plantumlDefinitions.get(plantumlId);
+    const svg = fs.readFileSync(path.resolve(definition.path), 'utf8');
+    const size = extractSvgSize(svg);
+    const outputPath = path.join(tempRoot, definition.mediaName);
+    await renderSvgToPng({ svg, outputPath, width: size.width, height: size.height });
+    media.push({ mediaName: definition.mediaName, path: outputPath });
+  }
+
+  return media;
+}
+
+function renderSvgToPng({ svg, outputPath, width, height }) {
+  const chromePath = findBrowserExecutable();
+  const svgPath = `${outputPath}.svg`;
+  const profileDir = `${outputPath}-profile`;
+
+  fs.writeFileSync(svgPath, svg, 'utf8');
+  fs.mkdirSync(profileDir, { recursive: true });
+
+  const args = [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-first-run',
+    '--disable-extensions',
+    '--hide-scrollbars',
+    `--user-data-dir=${profileDir}`,
+    `--window-size=${Math.ceil(width)},${Math.ceil(height)}`,
+    `--screenshot=${outputPath}`,
+    pathToFileURL(svgPath).href,
+  ];
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(chromePath, args, { stdio: 'ignore' });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) {
+        resolve();
+        return;
+      }
+
+      reject(new Error(`SVG to PNG conversion failed with exit code ${code}`));
+    });
+  });
+}
+
+function findBrowserExecutable() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  ].filter(Boolean);
+
+  const executable = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!executable) {
+    throw new Error('Chrome or Edge executable is required to render coursework images as PNG');
+  }
+
+  return executable;
+}
+
+function extractSvgSize(svg) {
+  const width = Number(/<svg[^>]+width="([0-9.]+)"/.exec(svg)?.[1] ?? 900);
+  const height = Number(/<svg[^>]+height="([0-9.]+)"/.exec(svg)?.[1] ?? 450);
+  return {
+    width: Number.isFinite(width) && width > 0 ? width : 900,
+    height: Number.isFinite(height) && height > 0 ? height : 450,
+  };
 }
 
 function markerPayload(line, marker) {
@@ -425,8 +510,16 @@ function renderBodyLine(line) {
 
   if (line.startsWith('[CODE:')) {
     const endIndex = line.indexOf(']');
-    const codePath = endIndex === -1 ? '' : line.slice('[CODE:'.length, endIndex).trim();
-    return codePath ? codeListingBlock(codePath) : [];
+    const payload = endIndex === -1 ? '' : line.slice('[CODE:'.length, endIndex).trim();
+    const listing = payload ? parseCodeListingPayload(payload) : null;
+    return listing ? codeListingBlock(listing) : [];
+  }
+
+  if (line.startsWith('[CODE_SNIPPET:')) {
+    const endIndex = line.indexOf(']');
+    const payload = endIndex === -1 ? '' : line.slice('[CODE_SNIPPET:'.length, endIndex).trim();
+    const listing = payload ? parseCodeSnippetPayload(payload) : null;
+    return listing ? codeListingBlock(listing) : [];
   }
 
   if (line.startsWith('### ')) {
@@ -443,7 +536,12 @@ function renderBodyLine(line) {
   }
 
   if (line.startsWith('- ')) {
-    return [bodyParagraph(line)];
+    return [bulletParagraph(line.slice(2).trim())];
+  }
+
+  const numberedMatch = /^(\d+)\.\s+(.+)$/.exec(line);
+  if (numberedMatch) {
+    return [numberedParagraph(numberedMatch[2].trim())];
   }
 
   return [bodyParagraph(line)];
@@ -520,15 +618,51 @@ function figureCaptionParagraph(caption) {
   </w:p>`;
 }
 
-function codeListingBlock(codePath) {
+function parseCodeListingPayload(payload) {
+  const { location, caption } = splitListingPayload(payload);
+  return { codePath: location, caption };
+}
+
+function parseCodeSnippetPayload(payload) {
+  const { location, caption } = splitListingPayload(payload);
+  const match = /^(.*):(\d+):(\d+)$/.exec(location);
+  if (!match) {
+    return null;
+  }
+
+  const startLine = Number(match[2]);
+  const endLine = Number(match[3]);
+  if (!Number.isInteger(startLine) || !Number.isInteger(endLine) || startLine < 1 || endLine < startLine) {
+    return null;
+  }
+
+  return {
+    codePath: match[1],
+    startLine,
+    endLine,
+    caption
+  };
+}
+
+function splitListingPayload(payload) {
+  const separatorIndex = payload.indexOf('|');
+  return {
+    location: (separatorIndex === -1 ? payload : payload.slice(0, separatorIndex)).trim(),
+    caption: separatorIndex === -1 ? '' : payload.slice(separatorIndex + 1).trim()
+  };
+}
+
+function codeListingBlock({ codePath, startLine, endLine, caption }) {
   const absolutePath = path.resolve(codePath);
   if (!fs.existsSync(absolutePath)) {
     return [bodyParagraph(`Листинг не найден: ${codePath}`)];
   }
 
   const lines = fs.readFileSync(absolutePath, 'utf8').split(/\r?\n/);
-  const title = codeListingTitle(`Листинг - ${codePath.replaceAll('\\', '/')}`);
-  const listing = lines.map((line) => codeParagraph(line)).join('\n');
+  const selectedLines =
+    startLine && endLine ? lines.slice(startLine - 1, Math.min(endLine, lines.length)) : lines;
+  const title = codeListingTitle(caption || `Листинг - ${codePath.replaceAll('\\', '/')}`);
+  const listing = selectedLines.map((line) => codeParagraph(line)).join('\n');
   return [title, listing];
 }
 
@@ -575,6 +709,36 @@ function bodyParagraph(text) {
 
   return `<w:p>
     <w:pPr><w:pStyle w:val="a3"/><w:spacing w:line="360" w:lineRule="auto"/><w:ind w:firstLine="708"/><w:jc w:val="both"/><w:rPr>${runProperties}</w:rPr></w:pPr>
+    <w:r><w:rPr>${runProperties}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>
+  </w:p>`;
+}
+
+function bulletParagraph(text) {
+  const runProperties = `${timesRunProperties()}<w:sz w:val="28"/><w:szCs w:val="28"/>`;
+
+  return `<w:p>
+    <w:pPr>
+      <w:pStyle w:val="a3"/>
+      <w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>
+      <w:spacing w:line="360" w:lineRule="auto"/>
+      <w:jc w:val="both"/>
+      <w:rPr>${runProperties}</w:rPr>
+    </w:pPr>
+    <w:r><w:rPr>${runProperties}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>
+  </w:p>`;
+}
+
+function numberedParagraph(text) {
+  const runProperties = `${timesRunProperties()}<w:sz w:val="28"/><w:szCs w:val="28"/>`;
+
+  return `<w:p>
+    <w:pPr>
+      <w:pStyle w:val="af"/>
+      <w:numPr><w:ilvl w:val="0"/><w:numId w:val="10"/></w:numPr>
+      <w:spacing w:line="360" w:lineRule="auto"/>
+      <w:jc w:val="both"/>
+      <w:rPr>${runProperties}</w:rPr>
+    </w:pPr>
     <w:r><w:rPr>${runProperties}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>
   </w:p>`;
 }
@@ -741,11 +905,11 @@ function contentTypesXml() {
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
-  <Default Extension="svg" ContentType="image/svg+xml"/>
   <Default Extension="png" ContentType="image/png"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
   <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
 </Types>`;
 }
 
@@ -760,7 +924,7 @@ function documentRelsXml(figureIds, plantumlIds, screenshotIds) {
   const imageRelationships = figureIds
     .map(
       (id) =>
-        `  <Relationship Id="${chartRelationshipId(id)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/figure-${id}.svg"/>`,
+        `  <Relationship Id="${chartRelationshipId(id)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/figure-${id}.png"/>`,
     )
     .concat(
       plantumlIds.map((id) => {
@@ -779,6 +943,7 @@ function documentRelsXml(figureIds, plantumlIds, screenshotIds) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 ${imageRelationships}
+  <Relationship Id="rIdNumbering" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
 </Relationships>`;
 }
 
@@ -790,6 +955,38 @@ function settingsXml() {
     <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
   </w:compat>
 </w:settings>`;
+}
+
+function numberingXml() {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:abstractNum w:abstractNumId="0">
+    <w:multiLevelType w:val="multilevel"/>
+    <w:lvl w:ilvl="0">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val=""/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:tabs><w:tab w:val="num" w:pos="720"/></w:tabs>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/><w:b/><w:sz w:val="20"/></w:rPr>
+    </w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="8">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:lvlText w:val="%1."/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>
+    </w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+  <w:num w:numId="10"><w:abstractNumId w:val="8"/></w:num>
+</w:numbering>`;
 }
 
 function fallbackStylesXml() {
@@ -836,6 +1033,12 @@ function fallbackStylesXml() {
     <w:name w:val="toc 3"/>
     <w:basedOn w:val="a"/>
     <w:pPr><w:spacing w:after="100"/><w:ind w:left="440"/></w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="af">
+    <w:name w:val="List Paragraph"/>
+    <w:basedOn w:val="a"/>
+    <w:pPr><w:spacing w:line="360" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="28"/><w:szCs w:val="28"/><w:lang w:eastAsia="ru-RU"/></w:rPr>
   </w:style>
   <w:style w:type="character" w:styleId="a9">
     <w:name w:val="Hyperlink"/>

@@ -40,7 +40,7 @@
 [TOC2]3.6 Сравнительная оценка ускорения работы|36
 [TOC1]Заключение|42
 [TOC1]Список использованных источников|44
-[TOC1]Приложение А PlantUML-код схем|46
+[TOC1]Приложение А Фрагменты программной реализации|46
 
 [PAGE_BREAK]
 
@@ -58,21 +58,21 @@
 
 Для достижения цели были поставлены следующие задачи:
 
-исследовать проблему потери проектного контекста при работе ИТ-команд;
+- исследовать проблему потери проектного контекста при работе ИТ-команд;
 
-определить, как RAG-подход может использоваться для управления знаниями внутри команды;
+- определить, как RAG-подход может использоваться для управления знаниями внутри команды;
 
-спроектировать сервисную архитектуру локальной веб-системы с возможностью дальнейшего размещения в сети;
+- спроектировать сервисную архитектуру локальной веб-системы с возможностью дальнейшего размещения в сети;
 
-реализовать импорт zip-архивов и Git-репозиториев;
+- реализовать импорт zip-архивов и Git-репозиториев;
 
-реализовать быстрый и глубокий этапы индексирования исходного кода;
+- реализовать быстрый и глубокий этапы индексирования исходного кода;
 
-добавить поиск по проекту и формирование отчета на основе найденных фрагментов;
+- добавить поиск по проекту и формирование отчета на основе найденных фрагментов;
 
-подготовить сравнительную оценку, показывающую сокращение времени и ручных действий при ознакомлении с проектом;
+- подготовить сравнительную оценку, показывающую сокращение времени и ручных действий при ознакомлении с проектом;
 
-обеспечить запуск прототипа через Docker Compose для демонстрации работы системы.
+- обеспечить запуск прототипа через Docker Compose для демонстрации работы системы.
 
 Объектом исследования является процесс ввода ИТ-специалиста в программный проект. Предметом исследования является веб-система, которая автоматизирует получение проектного контекста и помогает сотруднику быстрее перейти от общего знакомства с проектом к продуктивной работе.
 
@@ -284,36 +284,38 @@ Retrieval-service предоставляет поиск по проекту. В 
 
 # Список использованных источников
 
-1. ISO/IEC/IEEE 12207:2017. Systems and software engineering — Software life cycle processes.
+1. ISO/IEC/IEEE 12207:2017. Systems and software engineering — Software life cycle processes // ISO. — Geneva, 2017.
 
-2. ISO 30401:2018. Knowledge management systems — Requirements.
+2. ISO 30401:2018. Knowledge management systems — Requirements // ISO. — Geneva, 2018.
 
-3. Lewis P., Perez E., Piktus A. et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. 2020.
+3. Lewis P. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks / P. Lewis, E. Perez, A. Piktus [et al.] // arXiv. — 2020. — URL: https://arxiv.org/abs/2005.11401 (дата обращения 19.06.2026)
 
-4. Qdrant Documentation. Vector database and similarity search engine.
+4. Текст: электронный // Qdrant Documentation [сайт]. – URL: https://qdrant.tech/documentation/ (дата обращения 19.06.2026)
 
-5. PostgreSQL Documentation. The PostgreSQL Global Development Group.
+5. Текст: электронный // PostgreSQL Documentation [сайт]. – URL: https://www.postgresql.org/docs/ (дата обращения 19.06.2026)
 
-6. Docker Documentation. Docker Compose overview.
+6. Текст: электронный // Docker Documentation [сайт]. – URL: https://docs.docker.com/compose/ (дата обращения 19.06.2026)
 
-7. Fastify Documentation. Web framework for Node.js.
+7. Текст: электронный // Fastify Documentation [сайт]. – URL: https://fastify.dev/docs/latest/ (дата обращения 19.06.2026)
 
-8. BullMQ Documentation. Queue system for Node.js based on Redis.
+8. Текст: электронный // BullMQ Documentation [сайт]. – URL: https://docs.bullmq.io/ (дата обращения 19.06.2026)
 
-9. GLM API Documentation. Embedding models and API usage.
+9. Текст: электронный // GLM API Documentation [сайт]. – URL: https://docs.bigmodel.cn/ (дата обращения 19.06.2026)
 
-10. Sommerville I. Software Engineering. 10th Edition. Pearson, 2016.
+10. Sommerville I. Software Engineering // Pearson. — 10th ed. — Boston, 2016. — 816 p.
 
-11. Дейт К. Дж. Введение в системы баз данных. 8-е изд. Вильямс, 2006.
+11. Дейт К. Дж. Введение в системы баз данных // Вильямс. — 8-е изд. — Москва, 2006. — 1328 с.
 
-12. Вигерс К., Битти Д. Разработка требований к программному обеспечению. 3-е изд. Microsoft Press, 2013.
+12. Вигерс К., Битти Д. Разработка требований к программному обеспечению // Русская Редакция. — 3-е изд. — Москва, 2014. — 736 с.
 
-# Приложение А PlantUML-код схем
+# Приложение А Фрагменты программной реализации
 
-В приложении приведены исходные PlantUML-файлы, на основе которых были подготовлены схемы, включенные в основную часть курсовой работы.
+В приложении приведены ключевые фрагменты программной реализации. Они показывают не служебный код построения схем, а основные места, за счет которых прототип решает поставленную задачу: безопасно принимает проект, разбивает исходные файлы на фрагменты, объединяет разные способы поиска и формирует отчет по найденным доказательствам.
 
-[CODE:docs/coursework/plantuml/service-architecture.puml]
+[CODE_SNIPPET:src/services/import-service/zip-snapshotter.ts:29:123|Листинг А.1 - Безопасная обработка zip-архива]
 
-[CODE:docs/coursework/plantuml/indexing-flow.puml]
+[CODE_SNIPPET:src/services/indexer-service/line-chunker.ts:24:105|Листинг А.2 - Разбиение исходного файла на устойчивые чанки]
 
-[CODE:docs/coursework/plantuml/personnel-onboarding.puml]
+[CODE_SNIPPET:src/services/retrieval-service/hybrid-retriever.ts:49:122|Листинг А.3 - Гибридное объединение лексического и векторного поиска]
+
+[CODE_SNIPPET:src/services/report-service/report-generator.ts:36:90|Листинг А.4 - Формирование отчета на основе найденных фрагментов]

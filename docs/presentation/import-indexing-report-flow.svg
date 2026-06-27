@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1280" viewBox="0 0 2200 1280" role="img" aria-labelledby="title desc">
+  <title id="title">Поток импорта, индексирования и отчета</title>
+  <desc id="desc">Крупная диаграмма процесса в трех дорожках: импорт проекта, фоновая индексация, поиск и генерация отчета.</desc>
+  <defs>
+    <marker id="arrow-green" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#0F6B5A"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#B7671E"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#65736F"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-16%" width="120%" height="132%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#0E1B18" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .lane { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 2; }
+      .lane-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .lane-note { font: 500 17px Arial, sans-serif; fill: #596A66; }
+      .box { fill: #FFFFFF; stroke: #D5E2DC; stroke-width: 2.6; filter: url(#shadow); }
+      .soft { fill: #EAF7F2; stroke: #A7D9C7; stroke-width: 2.8; filter: url(#shadow); }
+      .queue { fill: #FFF0DB; stroke: #E2A35B; stroke-width: 2.8; filter: url(#shadow); }
+      .store { fill: #E8F1FB; stroke: #AFC6E8; stroke-width: 2.6; filter: url(#shadow); }
+      .vector { fill: #F1ECFF; stroke: #C9BAF3; stroke-width: 2.6; filter: url(#shadow); }
+      .result { fill: #E8F7F2; stroke: #9FD8C4; stroke-width: 2.8; filter: url(#shadow); }
+      .model { fill: #0E1B18; stroke: #0E1B18; stroke-width: 2.6; filter: url(#shadow); }
+      .num { fill: #0F6B5A; }
+      .num-orange { fill: #B7671E; }
+      .num-text { font: 800 18px Arial, sans-serif; fill: #FFFFFF; }
+      .card-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .card-title-light { font: 800 24px Arial, sans-serif; fill: #FFFFFF; }
+      .card-body { font: 400 18px Arial, sans-serif; fill: #4F615D; }
+      .card-body-light { font: 400 17px Arial, sans-serif; fill: #DCE8E4; }
+      .mini-title { font: 800 20px Arial, sans-serif; fill: #0F241F; }
+      .mini-body { font: 400 15px Arial, sans-serif; fill: #4F615D; }
+      .arrow { fill: none; stroke: #0F6B5A; stroke-width: 4; marker-end: url(#arrow-green); }
+      .queue-arrow { fill: none; stroke: #B7671E; stroke-width: 4; marker-end: url(#arrow-orange); }
+      .data-arrow { fill: none; stroke: #0F6B5A; stroke-width: 3.4; marker-end: url(#arrow-green); }
+      .status-arrow { fill: none; stroke: #65736F; stroke-width: 3; stroke-dasharray: 10 9; marker-end: url(#arrow-gray); }
+      .label-bg { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 1.6; }
+      .label { font: 800 16px Arial, sans-serif; fill: #0F6B5A; }
+      .label-orange { font: 800 16px Arial, sans-serif; fill: #B7671E; }
+      .label-gray { font: 800 16px Arial, sans-serif; fill: #596A66; }
+      .legend-bg { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 1.8; }
+      .legend { font: 500 19px Arial, sans-serif; fill: #384A46; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="2200" height="1280"/>
+
+  <rect class="lane" x="36" y="42" width="2128" height="360" rx="26"/>
+  <text class="lane-title" x="76" y="88">1. Импорт проекта</text>
+  <text class="lane-note" x="76" y="120">Пользователь отправляет zip/Git, сервис сохраняет исходники и создает план индексации.</text>
+
+  <rect class="lane" x="36" y="435" width="2128" height="390" rx="26"/>
+  <text class="lane-title" x="76" y="482">2. Индексация в фоне</text>
+  <text class="lane-note" x="76" y="514">Долгие операции уходят в очередь: интерфейс не блокируется, а статус читается отдельно.</text>
+
+  <rect class="lane" x="36" y="860" width="2128" height="310" rx="26"/>
+  <text class="lane-title" x="76" y="907">3. Поиск и генерация отчета</text>
+  <text class="lane-note" x="76" y="939">Retrieval собирает evidence из хранилищ, report-service формирует артефакты и возвращает результат в UI.</text>
+
+  <!-- Lane 1: import -->
+  <rect class="soft" x="90" y="190" width="260" height="116" rx="16"/>
+  <circle class="num" cx="124" cy="225" r="20"/>
+  <text class="num-text" x="124" y="232" text-anchor="middle">1</text>
+  <text class="card-title" x="150" y="231" text-anchor="start">Frontend</text>
+  <text class="card-body" x="220" y="264" text-anchor="middle">выбор проекта</text>
+  <text class="card-body" x="220" y="288" text-anchor="middle">и загрузка</text>
+
+  <rect class="box" x="430" y="190" width="260" height="116" rx="16"/>
+  <circle class="num" cx="464" cy="225" r="20"/>
+  <text class="num-text" x="464" y="232" text-anchor="middle">2</text>
+  <text class="card-title" x="490" y="231" text-anchor="start">API Gateway</text>
+  <text class="card-body" x="560" y="264" text-anchor="middle">публичный</text>
+  <text class="card-body" x="560" y="288" text-anchor="middle">HTTP API</text>
+
+  <rect class="box" x="770" y="190" width="260" height="116" rx="16"/>
+  <circle class="num" cx="804" cy="225" r="20"/>
+  <text class="num-text" x="804" y="232" text-anchor="middle">3</text>
+  <text class="card-title" x="830" y="231" text-anchor="start">Import Service</text>
+  <text class="card-body" x="900" y="264" text-anchor="middle">прием zip/Git</text>
+  <text class="card-body" x="900" y="288" text-anchor="middle">и snapshot</text>
+
+  <rect class="box" x="1110" y="190" width="280" height="116" rx="16"/>
+  <circle class="num" cx="1144" cy="225" r="20"/>
+  <text class="num-text" x="1144" y="232" text-anchor="middle">4</text>
+  <text class="card-title" x="1170" y="231" text-anchor="start">Orchestrator</text>
+  <text class="card-body" x="1250" y="264" text-anchor="middle">quick/deep</text>
+  <text class="card-body" x="1250" y="288" text-anchor="middle">index plan</text>
+
+  <rect class="result" x="1840" y="190" width="250" height="116" rx="16"/>
+  <text class="card-title" x="1965" y="231" text-anchor="middle">UI status</text>
+  <text class="card-body" x="1965" y="264" text-anchor="middle">импорт создан,</text>
+  <text class="card-body" x="1965" y="288" text-anchor="middle">индексация начата</text>
+
+  <rect class="store" x="770" y="336" width="260" height="52" rx="14"/>
+  <text class="mini-title" x="900" y="366" text-anchor="middle">Local Storage</text>
+  <text class="mini-body" x="900" y="384" text-anchor="middle">archive + snapshot</text>
+
+  <rect class="store" x="1110" y="336" width="280" height="52" rx="14"/>
+  <text class="mini-title" x="1250" y="366" text-anchor="middle">Postgres</text>
+  <text class="mini-body" x="1250" y="384" text-anchor="middle">projects, imports, jobs</text>
+
+  <path class="arrow" d="M350 248 H430"/>
+  <rect class="label-bg" x="360" y="145" width="102" height="34" rx="10"/>
+  <text class="label" x="411" y="168" text-anchor="middle">HTTP /api</text>
+
+  <path class="arrow" d="M690 248 H770"/>
+  <rect class="label-bg" x="704" y="145" width="108" height="34" rx="10"/>
+  <text class="label" x="758" y="168" text-anchor="middle">zip / Git</text>
+
+  <path class="arrow" d="M1030 248 H1110"/>
+  <rect class="label-bg" x="1044" y="145" width="108" height="34" rx="10"/>
+  <text class="label" x="1098" y="168" text-anchor="middle">projectId</text>
+
+  <path class="status-arrow" d="M1390 248 H1840"/>
+  <rect class="label-bg" x="1542" y="145" width="170" height="34" rx="10"/>
+  <text class="label-gray" x="1627" y="168" text-anchor="middle">status polling</text>
+
+  <path class="data-arrow" d="M900 306 V336"/>
+  <path class="data-arrow" d="M1250 306 V336"/>
+
+  <!-- Lane 2: indexing -->
+  <rect class="box" x="90" y="565" width="260" height="116" rx="16"/>
+  <circle class="num" cx="124" cy="600" r="20"/>
+  <text class="num-text" x="124" y="607" text-anchor="middle">1</text>
+  <text class="card-title" x="150" y="606" text-anchor="start">Orchestrator</text>
+  <text class="card-body" x="220" y="639" text-anchor="middle">создает jobs</text>
+  <text class="card-body" x="220" y="663" text-anchor="middle">и статусы</text>
+
+  <rect class="queue" x="430" y="565" width="260" height="116" rx="16"/>
+  <circle class="num-orange" cx="464" cy="600" r="20"/>
+  <text class="num-text" x="464" y="607" text-anchor="middle">2</text>
+  <text class="card-title" x="490" y="606" text-anchor="start">Redis/BullMQ</text>
+  <text class="card-body" x="560" y="639" text-anchor="middle">очереди quick</text>
+  <text class="card-body" x="560" y="663" text-anchor="middle">и deep index</text>
+
+  <rect class="box" x="770" y="565" width="260" height="116" rx="16"/>
+  <circle class="num" cx="804" cy="600" r="20"/>
+  <text class="num-text" x="804" y="607" text-anchor="middle">3</text>
+  <text class="card-title" x="830" y="606" text-anchor="start">Indexer</text>
+  <text class="card-body" x="900" y="639" text-anchor="middle">файлы, чанки,</text>
+  <text class="card-body" x="900" y="663" text-anchor="middle">хэши</text>
+
+  <rect class="box" x="1110" y="565" width="280" height="116" rx="16"/>
+  <circle class="num" cx="1144" cy="600" r="20"/>
+  <text class="num-text" x="1144" y="607" text-anchor="middle">4</text>
+  <text class="card-title" x="1170" y="606" text-anchor="start">Embedding Service</text>
+  <text class="card-body" x="1250" y="639" text-anchor="middle">получает векторы</text>
+  <text class="card-body" x="1250" y="663" text-anchor="middle">для чанков</text>
+
+  <rect class="model" x="1500" y="565" width="250" height="116" rx="16"/>
+  <text class="card-title-light" x="1625" y="610" text-anchor="middle">Ollama / GLM</text>
+  <text class="card-body-light" x="1625" y="643" text-anchor="middle">провайдер</text>
+  <text class="card-body-light" x="1625" y="667" text-anchor="middle">эмбеддингов</text>
+
+  <rect class="result" x="1840" y="565" width="250" height="116" rx="16"/>
+  <text class="card-title" x="1965" y="606" text-anchor="middle">Progress UI</text>
+  <text class="card-body" x="1965" y="639" text-anchor="middle">quick/deep</text>
+  <text class="card-body" x="1965" y="663" text-anchor="middle">индексация</text>
+
+  <rect class="store" x="770" y="710" width="260" height="82" rx="15"/>
+  <text class="card-title" x="900" y="745" text-anchor="middle">Postgres</text>
+  <text class="card-body" x="900" y="772" text-anchor="middle">files, chunks, jobs</text>
+
+  <rect class="vector" x="1110" y="710" width="280" height="82" rx="15"/>
+  <text class="card-title" x="1250" y="745" text-anchor="middle">Qdrant</text>
+  <text class="card-body" x="1250" y="772" text-anchor="middle">vectors + payload</text>
+
+  <path class="queue-arrow" d="M350 623 H430"/>
+  <rect class="label-bg" x="362" y="525" width="120" height="34" rx="10"/>
+  <text class="label-orange" x="422" y="548" text-anchor="middle">index jobs</text>
+
+  <path class="queue-arrow" d="M690 623 H770"/>
+  <rect class="label-bg" x="700" y="525" width="118" height="34" rx="10"/>
+  <text class="label-orange" x="759" y="548" text-anchor="middle">worker job</text>
+
+  <path class="arrow" d="M1030 623 H1110"/>
+  <rect class="label-bg" x="1040" y="525" width="138" height="34" rx="10"/>
+  <text class="label" x="1109" y="548" text-anchor="middle">text chunks</text>
+
+  <path class="arrow" d="M1390 623 H1500"/>
+  <rect class="label-bg" x="1406" y="525" width="110" height="34" rx="10"/>
+  <text class="label" x="1461" y="548" text-anchor="middle">embed</text>
+
+  <path class="data-arrow" d="M900 681 V710"/>
+  <rect class="label-bg" x="786" y="684" width="128" height="30" rx="9"/>
+  <text class="label" x="850" y="705" text-anchor="middle">files/chunks</text>
+
+  <path class="data-arrow" d="M1250 681 V710"/>
+  <rect class="label-bg" x="1196" y="684" width="108" height="30" rx="9"/>
+  <text class="label" x="1250" y="705" text-anchor="middle">vectors</text>
+
+  <path class="status-arrow" d="M560 681 V808 H1780 V623 H1840"/>
+  <rect class="label-bg" x="1400" y="790" width="218" height="30" rx="9"/>
+  <text class="label-gray" x="1509" y="811" text-anchor="middle">status updates</text>
+
+  <!-- Lane 3: retrieval and report -->
+  <rect class="soft" x="90" y="990" width="260" height="116" rx="16"/>
+  <circle class="num" cx="124" cy="1025" r="20"/>
+  <text class="num-text" x="124" y="1032" text-anchor="middle">1</text>
+  <text class="card-title" x="150" y="1031" text-anchor="start">Frontend</text>
+  <text class="card-body" x="220" y="1064" text-anchor="middle">вопрос или</text>
+  <text class="card-body" x="220" y="1088" text-anchor="middle">запрос отчета</text>
+
+  <rect class="box" x="430" y="990" width="260" height="116" rx="16"/>
+  <circle class="num" cx="464" cy="1025" r="20"/>
+  <text class="num-text" x="464" y="1032" text-anchor="middle">2</text>
+  <text class="card-title" x="490" y="1031" text-anchor="start">API Gateway</text>
+  <text class="card-body" x="560" y="1064" text-anchor="middle">query/report</text>
+  <text class="card-body" x="560" y="1088" text-anchor="middle">routes</text>
+
+  <rect class="box" x="770" y="990" width="260" height="116" rx="16"/>
+  <circle class="num" cx="804" cy="1025" r="20"/>
+  <text class="num-text" x="804" y="1032" text-anchor="middle">3</text>
+  <text class="card-title" x="830" y="1031" text-anchor="start">Retrieval</text>
+  <text class="card-body" x="900" y="1064" text-anchor="middle">лексический +</text>
+  <text class="card-body" x="900" y="1088" text-anchor="middle">векторный поиск</text>
+
+  <rect class="store" x="1110" y="990" width="280" height="116" rx="16"/>
+  <text class="card-title" x="1250" y="1031" text-anchor="middle">Postgres + Qdrant</text>
+  <text class="card-body" x="1250" y="1064" text-anchor="middle">chunks, evidence,</text>
+  <text class="card-body" x="1250" y="1088" text-anchor="middle">vector matches</text>
+
+  <rect class="box" x="1500" y="990" width="250" height="116" rx="16"/>
+  <circle class="num" cx="1534" cy="1025" r="20"/>
+  <text class="num-text" x="1534" y="1032" text-anchor="middle">4</text>
+  <text class="card-title" x="1560" y="1031" text-anchor="start">Report Service</text>
+  <text class="card-body" x="1625" y="1064" text-anchor="middle">markdown/PDF</text>
+  <text class="card-body" x="1625" y="1088" text-anchor="middle">артефакты</text>
+
+  <rect class="result" x="1840" y="990" width="250" height="116" rx="16"/>
+  <text class="card-title" x="1965" y="1031" text-anchor="middle">Результат в UI</text>
+  <text class="card-body" x="1965" y="1064" text-anchor="middle">ответ, evidence,</text>
+  <text class="card-body" x="1965" y="1088" text-anchor="middle">готовый отчет</text>
+
+  <path class="arrow" d="M350 1048 H430"/>
+  <rect class="label-bg" x="372" y="950" width="98" height="34" rx="10"/>
+  <text class="label" x="421" y="973" text-anchor="middle">HTTP</text>
+
+  <path class="arrow" d="M690 1048 H770"/>
+  <rect class="label-bg" x="700" y="950" width="128" height="34" rx="10"/>
+  <text class="label" x="764" y="973" text-anchor="middle">request</text>
+
+  <path class="arrow" d="M1030 1048 H1110"/>
+  <rect class="label-bg" x="1034" y="950" width="146" height="34" rx="10"/>
+  <text class="label" x="1107" y="973" text-anchor="middle">search keys</text>
+
+  <path class="arrow" d="M1390 1048 H1500"/>
+  <rect class="label-bg" x="1400" y="950" width="120" height="34" rx="10"/>
+  <text class="label" x="1460" y="973" text-anchor="middle">evidence</text>
+
+  <path class="arrow" d="M1750 1048 H1840"/>
+  <rect class="label-bg" x="1760" y="950" width="128" height="34" rx="10"/>
+  <text class="label" x="1824" y="973" text-anchor="middle">artifacts</text>
+
+  <path class="data-arrow" d="M1625 1106 V1146 H1250 V1106"/>
+  <rect class="label-bg" x="1342" y="1124" width="190" height="34" rx="10"/>
+  <text class="label" x="1437" y="1147" text-anchor="middle">save report state</text>
+
+  <rect class="legend-bg" x="58" y="1215" width="2084" height="42" rx="12"/>
+  <text class="legend" x="84" y="1242">Ключевая идея: импорт, индексация и отчет разделены на сервисы; Redis/BullMQ принимает долгие задачи, Postgres хранит состояние, Qdrant хранит векторы, а пользователь видит прогресс и готовый результат.</text>
+</svg>

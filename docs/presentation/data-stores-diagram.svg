@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1280" viewBox="0 0 2200 1280" role="img" aria-labelledby="title desc">
+  <title id="title">Хранилища данных</title>
+  <desc id="desc">Где лежат исходники, метаданные, очереди, векторы и готовые артефакты отчета.</desc>
+  <defs>
+    <marker id="arrow-green" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#0F6B5A"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#B7671E"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#65736F"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-16%" width="120%" height="132%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#0E1B18" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .lane { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 2; }
+      .title { font: 800 34px Arial, sans-serif; fill: #0F241F; }
+      .subtitle { font: 500 20px Arial, sans-serif; fill: #596A66; }
+      .lane-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .lane-note { font: 500 17px Arial, sans-serif; fill: #596A66; }
+      .box { fill: #FFFFFF; stroke: #D5E2DC; stroke-width: 2.6; filter: url(#shadow); }
+      .soft { fill: #EAF7F2; stroke: #A7D9C7; stroke-width: 2.8; filter: url(#shadow); }
+      .queue { fill: #FFF0DB; stroke: #E2A35B; stroke-width: 2.8; filter: url(#shadow); }
+      .store { fill: #E8F1FB; stroke: #AFC6E8; stroke-width: 2.6; filter: url(#shadow); }
+      .vector { fill: #F1ECFF; stroke: #C9BAF3; stroke-width: 2.6; filter: url(#shadow); }
+      .result { fill: #E8F7F2; stroke: #9FD8C4; stroke-width: 2.8; filter: url(#shadow); }
+      .model { fill: #0E1B18; stroke: #0E1B18; stroke-width: 2.6; filter: url(#shadow); }
+      .note { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 2; filter: url(#shadow); }
+      .num { fill: #0F6B5A; }
+      .num-orange { fill: #B7671E; }
+      .num-text { font: 800 18px Arial, sans-serif; fill: #FFFFFF; }
+      .card-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .card-title-small { font: 800 21px Arial, sans-serif; fill: #0F241F; }
+      .card-title-light { font: 800 24px Arial, sans-serif; fill: #FFFFFF; }
+      .card-body { font: 400 18px Arial, sans-serif; fill: #4F615D; }
+      .card-body-light { font: 400 17px Arial, sans-serif; fill: #DCE8E4; }
+      .arrow { fill: none; stroke: #0F6B5A; stroke-width: 4; marker-end: url(#arrow-green); }
+      .queue-arrow { fill: none; stroke: #B7671E; stroke-width: 4; marker-end: url(#arrow-orange); }
+      .data-arrow { fill: none; stroke: #0F6B5A; stroke-width: 3.4; marker-end: url(#arrow-green); }
+      .status-arrow { fill: none; stroke: #65736F; stroke-width: 3; stroke-dasharray: 10 9; marker-end: url(#arrow-gray); }
+      .pill { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 1.6; }
+      .pill-text { font: 800 16px Arial, sans-serif; fill: #0F6B5A; }
+      .pill-orange-text { font: 800 16px Arial, sans-serif; fill: #B7671E; }
+      .pill-gray-text { font: 800 16px Arial, sans-serif; fill: #596A66; }
+      .legend-bg { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 1.8; }
+      .legend { font: 500 19px Arial, sans-serif; fill: #384A46; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="2200" height="1280"/>
+  <text class="title" x="70" y="70" text-anchor="start">Хранилища данных</text>
+  <text class="subtitle" x="70" y="108" text-anchor="start">Где лежат исходники, метаданные, очереди, векторы и готовые артефакты отчета.</text>
+<rect class="lane" x="36" y="145" width="2128" height="820" rx="26"/>
+<text class="lane-title" x="76" y="191" text-anchor="start">Каждое хранилище отвечает за свой тип данных</text>
+<rect class="note" x="90" y="240" width="430" height="255" rx="18"/>
+<text class="card-title" x="305" y="282" text-anchor="middle">Local Storage</text>
+<rect class="pill" x="130" y="315" width="120" height="34" rx="10"/>
+<text class="pill-text" x="190" y="338" text-anchor="middle">Import</text>
+<rect class="pill" x="280" y="315" width="120" height="34" rx="10"/>
+<text class="pill-text" x="340" y="338" text-anchor="middle">Indexer</text>
+<rect class="pill" x="205" y="375" width="120" height="34" rx="10"/>
+<text class="pill-text" x="265" y="398" text-anchor="middle">Report</text>
+<text class="card-body" x="305" y="455" text-anchor="middle">читает и записывает файлы проекта</text>
+<rect class="pill" x="212" y="520" width="185" height="34" rx="10"/>
+<text class="pill-text" x="304.5" y="543" text-anchor="middle">source files</text>
+<path class="data-arrow" d="M305 495 V640"/>
+<rect class="store" x="90" y="640" width="430" height="210" rx="16"/>
+
+<text class="card-title" x="305" y="686" text-anchor="middle">Local Storage</text>
+<text class="card-body" x="305" y="720" text-anchor="middle">загруженные архивы</text>
+<text class="card-body" x="305" y="746" text-anchor="middle">source snapshots</text>
+<text class="card-body" x="305" y="772" text-anchor="middle">PDF/Markdown отчеты</text>
+
+<rect class="note" x="610" y="240" width="430" height="255" rx="18"/>
+<text class="card-title" x="825" y="282" text-anchor="middle">Postgres</text>
+<rect class="pill" x="650" y="315" width="120" height="34" rx="10"/>
+<text class="pill-text" x="710" y="338" text-anchor="middle">Import</text>
+<rect class="pill" x="800" y="315" width="120" height="34" rx="10"/>
+<text class="pill-text" x="860" y="338" text-anchor="middle">Indexer</text>
+<rect class="pill" x="950" y="315" width="120" height="34" rx="10"/>
+<text class="pill-text" x="1010" y="338" text-anchor="middle">Report</text>
+<rect class="pill" x="690" y="375" width="160" height="34" rx="10"/>
+<text class="pill-text" x="770" y="398" text-anchor="middle">Orchestrator</text>
+<rect class="pill" x="870" y="375" width="140" height="34" rx="10"/>
+<text class="pill-text" x="940" y="398" text-anchor="middle">Retrieval</text>
+<text class="card-body" x="825" y="455" text-anchor="middle">каноническое состояние и связи</text>
+<rect class="pill" x="735" y="520" width="180" height="34" rx="10"/>
+<text class="pill-text" x="825" y="543" text-anchor="middle">metadata</text>
+<path class="data-arrow" d="M825 495 V640"/>
+<rect class="store" x="610" y="640" width="430" height="210" rx="16"/>
+
+<text class="card-title" x="825" y="686" text-anchor="middle">Postgres</text>
+<text class="card-body" x="825" y="720" text-anchor="middle">projects, imports, jobs</text>
+<text class="card-body" x="825" y="746" text-anchor="middle">files, chunks, reports</text>
+<text class="card-body" x="825" y="772" text-anchor="middle">query history, progress</text>
+
+<rect class="note" x="1130" y="240" width="430" height="255" rx="18"/>
+<text class="card-title" x="1345" y="282" text-anchor="middle">Redis/BullMQ</text>
+<rect class="pill" x="1185" y="315" width="160" height="34" rx="10"/>
+<text class="pill-text" x="1265" y="338" text-anchor="middle">Orchestrator</text>
+<rect class="pill" x="1370" y="315" width="130" height="34" rx="10"/>
+<text class="pill-text" x="1435" y="338" text-anchor="middle">Indexer</text>
+<rect class="pill" x="1280" y="375" width="120" height="34" rx="10"/>
+<text class="pill-text" x="1340" y="398" text-anchor="middle">Report</text>
+<text class="card-body" x="1345" y="455" text-anchor="middle">временные фоновые задания</text>
+<rect class="pill" x="1245" y="520" width="210" height="34" rx="10"/>
+<text class="pill-orange-text" x="1350" y="543" text-anchor="middle">background jobs</text>
+<path class="queue-arrow" d="M1345 495 V640"/>
+<rect class="queue" x="1130" y="640" width="430" height="210" rx="16"/>
+
+<text class="card-title" x="1345" y="686" text-anchor="middle">Redis/BullMQ</text>
+<text class="card-body" x="1345" y="720" text-anchor="middle">quick-index queue</text>
+<text class="card-body" x="1345" y="746" text-anchor="middle">deep-index queue</text>
+<text class="card-body" x="1345" y="772" text-anchor="middle">report queue</text>
+
+<rect class="note" x="1650" y="240" width="430" height="255" rx="18"/>
+<text class="card-title" x="1865" y="282" text-anchor="middle">Qdrant</text>
+<rect class="pill" x="1755" y="315" width="130" height="34" rx="10"/>
+<text class="pill-text" x="1820" y="338" text-anchor="middle">Indexer</text>
+<rect class="pill" x="1910" y="315" width="140" height="34" rx="10"/>
+<text class="pill-text" x="1980" y="338" text-anchor="middle">Retrieval</text>
+<text class="card-body" x="1865" y="455" text-anchor="middle">семантический поисковый слой</text>
+<rect class="pill" x="1780" y="520" width="170" height="34" rx="10"/>
+<text class="pill-text" x="1865" y="543" text-anchor="middle">vectors</text>
+<path class="data-arrow" d="M1865 495 V640"/>
+<rect class="vector" x="1650" y="640" width="430" height="210" rx="16"/>
+
+<text class="card-title" x="1865" y="686" text-anchor="middle">Qdrant</text>
+<text class="card-body" x="1865" y="720" text-anchor="middle">chunk vectors</text>
+<text class="card-body" x="1865" y="746" text-anchor="middle">compact payload</text>
+<text class="card-body" x="1865" y="772" text-anchor="middle">project/file filters</text>
+
+<rect class="lane" x="36" y="1040" width="2128" height="170" rx="26"/>
+<text class="lane-title" x="76" y="1086" text-anchor="start">Правило чтения данных</text>
+<rect class="legend-bg" x="76" y="1135" width="2048" height="44" rx="12"/>
+<text class="legend" x="102" y="1164" text-anchor="start">Итог: Postgres хранит состояние и связи, Local Storage хранит файлы, Redis/BullMQ держит временные задания, Qdrant ускоряет семантический поиск.</text>
+</svg>

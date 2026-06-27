@@ -1,3 +1,4 @@
+import type { EmbeddingProviderName } from './embedding/types.js';
 import { defaultPorts, serviceNameToEnvPrefix, type ServiceName } from './service-names.js';
 
 export type DeploymentMode = 'local' | 'hosted';
@@ -12,10 +13,18 @@ export type ServiceConfig = {
   redisUrl: string;
   qdrantUrl: string;
   storageRoot: string;
+  embeddingProvider: EmbeddingProviderName;
+  embeddingProviderConfigured: boolean;
   glmBaseUrl: string;
   glmEmbeddingModel: string;
   glmEmbeddingDimensions: number;
   glmApiKeyConfigured: boolean;
+  glmAnswerBaseUrl: string;
+  glmAnswerModel: string;
+  glmAnswerApiKeyConfigured: boolean;
+  ollamaBaseUrl: string;
+  ollamaEmbeddingModel: string;
+  ollamaEmbeddingDimensions: number;
   importServiceUrl: string;
   orchestratorServiceUrl: string;
   retrievalServiceUrl: string;
@@ -26,6 +35,9 @@ export type ServiceConfig = {
   indexingMaxFileSizeBytes: number;
   indexingMaxLinesPerChunk: number;
   indexingMaxCharsPerChunk: number;
+  pdfFontRegularPath: string | null;
+  pdfFontBoldPath: string | null;
+  plantumlCommand: string | null;
 };
 
 type Env = Record<string, string | undefined>;
@@ -38,9 +50,15 @@ const defaultConfig: {
   redisUrl: string;
   qdrantUrl: string;
   storageRoot: string;
+  embeddingProvider: EmbeddingProviderName;
   glmBaseUrl: string;
   glmEmbeddingModel: string;
   glmEmbeddingDimensions: number;
+  glmAnswerBaseUrl: string;
+  glmAnswerModel: string;
+  ollamaBaseUrl: string;
+  ollamaEmbeddingModel: string;
+  ollamaEmbeddingDimensions: number;
   importServiceUrl: string;
   orchestratorServiceUrl: string;
   retrievalServiceUrl: string;
@@ -59,9 +77,15 @@ const defaultConfig: {
   redisUrl: 'redis://localhost:6379',
   qdrantUrl: 'http://localhost:6333',
   storageRoot: './storage',
+  embeddingProvider: 'glm',
   glmBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
   glmEmbeddingModel: 'embedding-3',
   glmEmbeddingDimensions: 512,
+  glmAnswerBaseUrl: 'https://api.z.ai/api/coding/paas/v4',
+  glmAnswerModel: 'glm-5.2',
+  ollamaBaseUrl: 'http://localhost:11434',
+  ollamaEmbeddingModel: 'nomic-embed-text',
+  ollamaEmbeddingDimensions: 768,
   importServiceUrl: 'http://localhost:4010',
   orchestratorServiceUrl: 'http://localhost:4020',
   retrievalServiceUrl: 'http://localhost:4050',
@@ -77,6 +101,9 @@ const defaultConfig: {
 export function loadServiceConfig(serviceName: ServiceName, env: Env = process.env): ServiceConfig {
   const envPrefix = serviceNameToEnvPrefix(serviceName);
   const portKey = `${envPrefix}_PORT`;
+  const embeddingProvider = parseEmbeddingProvider(env.EMBEDDING_PROVIDER);
+  const glmApiKeyConfigured = Boolean(env.GLM_API_KEY?.trim());
+  const glmAnswerApiKeyConfigured = Boolean(env.GLM_ANSWER_API_KEY?.trim());
 
   return {
     serviceName,
@@ -88,14 +115,26 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
     redisUrl: env.REDIS_URL ?? defaultConfig.redisUrl,
     qdrantUrl: env.QDRANT_URL ?? defaultConfig.qdrantUrl,
     storageRoot: env.STORAGE_ROOT ?? defaultConfig.storageRoot,
+    embeddingProvider,
+    embeddingProviderConfigured: embeddingProvider === 'ollama' || glmApiKeyConfigured,
     glmBaseUrl: env.GLM_BASE_URL ?? defaultConfig.glmBaseUrl,
     glmEmbeddingModel: env.GLM_EMBEDDING_MODEL ?? defaultConfig.glmEmbeddingModel,
-    glmEmbeddingDimensions: parsePort(
+    glmEmbeddingDimensions: parsePositiveInteger(
       env.GLM_EMBEDDING_DIMENSIONS,
       'GLM_EMBEDDING_DIMENSIONS',
       defaultConfig.glmEmbeddingDimensions
     ),
-    glmApiKeyConfigured: Boolean(env.GLM_API_KEY?.trim()),
+    glmApiKeyConfigured,
+    glmAnswerBaseUrl: env.GLM_ANSWER_BASE_URL ?? defaultConfig.glmAnswerBaseUrl,
+    glmAnswerModel: env.GLM_ANSWER_MODEL ?? defaultConfig.glmAnswerModel,
+    glmAnswerApiKeyConfigured,
+    ollamaBaseUrl: env.OLLAMA_BASE_URL ?? defaultConfig.ollamaBaseUrl,
+    ollamaEmbeddingModel: env.OLLAMA_EMBEDDING_MODEL ?? defaultConfig.ollamaEmbeddingModel,
+    ollamaEmbeddingDimensions: parsePositiveInteger(
+      env.OLLAMA_EMBEDDING_DIMENSIONS,
+      'OLLAMA_EMBEDDING_DIMENSIONS',
+      defaultConfig.ollamaEmbeddingDimensions
+    ),
     importServiceUrl: env.IMPORT_SERVICE_URL ?? defaultConfig.importServiceUrl,
     orchestratorServiceUrl: env.ORCHESTRATOR_SERVICE_URL ?? defaultConfig.orchestratorServiceUrl,
     retrievalServiceUrl: env.RETRIEVAL_SERVICE_URL ?? defaultConfig.retrievalServiceUrl,
@@ -121,8 +160,23 @@ export function loadServiceConfig(serviceName: ServiceName, env: Env = process.e
       env.INDEXING_MAX_CHARS_PER_CHUNK,
       'INDEXING_MAX_CHARS_PER_CHUNK',
       defaultConfig.indexingMaxCharsPerChunk
-    )
+    ),
+    pdfFontRegularPath: env.PDF_FONT_REGULAR_PATH?.trim() || null,
+    pdfFontBoldPath: env.PDF_FONT_BOLD_PATH?.trim() || null,
+    plantumlCommand: env.PLANTUML_COMMAND?.trim() || null
   };
+}
+
+function parseEmbeddingProvider(value: string | undefined): EmbeddingProviderName {
+  if (value === undefined || value === '') {
+    return defaultConfig.embeddingProvider;
+  }
+
+  if (value === 'glm' || value === 'ollama') {
+    return value;
+  }
+
+  throw new Error('EMBEDDING_PROVIDER must be glm or ollama');
 }
 
 function parseDeploymentMode(value: string | undefined): DeploymentMode {

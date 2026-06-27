@@ -101,6 +101,40 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE INDEX IF NOT EXISTS reports_project_id_created_at_idx
 ON reports (project_id, created_at DESC);
 `
+  },
+  {
+    id: '004_report_progress',
+    sql: `
+ALTER TABLE reports
+ADD COLUMN IF NOT EXISTS progress jsonb NOT NULL DEFAULT '{"source":"backend","stage":"queued","currentStep":"queued","percent":8}'::jsonb;
+`
+  },
+  {
+    id: '005_project_names_query_history',
+    sql: `
+ALTER TABLE projects
+ADD COLUMN IF NOT EXISTS display_name text;
+
+CREATE TABLE IF NOT EXISTS query_history (
+  id text PRIMARY KEY,
+  project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  query text NOT NULL,
+  mode text,
+  answer_status text,
+  response jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS query_history_project_id_created_at_idx
+ON query_history (project_id, created_at DESC);
+`
+  },
+  {
+    id: '006_report_documents',
+    sql: `
+ALTER TABLE reports
+ADD COLUMN IF NOT EXISTS documents jsonb NOT NULL DEFAULT '[]'::jsonb;
+`
   }
 ];
 

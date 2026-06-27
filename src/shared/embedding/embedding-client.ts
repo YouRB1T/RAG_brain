@@ -1,4 +1,4 @@
-import type { EmbeddingResult } from '../../services/embedding-service/glm-embedding-provider.js';
+import type { EmbeddingResult } from './types.js';
 
 export type EmbeddingClient = {
   embed(texts: string[]): Promise<EmbeddingResult>;

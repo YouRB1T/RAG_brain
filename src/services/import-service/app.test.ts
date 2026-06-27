@@ -17,6 +17,7 @@ class FakeImportRepository implements ImportProjectRepository {
       id: 'project_123',
       sourceType: input.sourceType,
       sourceRef: input.sourceRef,
+      displayName: null,
       status: 'importing',
       createdAt: new Date('2026-05-31T00:00:00.000Z'),
       updatedAt: new Date('2026-05-31T00:00:00.000Z')

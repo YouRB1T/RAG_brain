@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { opendir, stat } from 'node:fs/promises';
+import { opendir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 
 export type ProjectFileMetadata = {
@@ -15,6 +15,8 @@ const ignoredDirectoryNames = new Set([
   '.hg',
   '.svn',
   '.angular',
+  '.idea',
+  '.vscode',
   'node_modules',
   'dist',
   'build',
@@ -40,6 +42,7 @@ const ignoredDirectoryNames = new Set([
 
 const ignoredFileNames = new Set([
   '.ds_store',
+  '.gitignore',
   'composer.lock',
   'package-lock.json',
   'pnpm-lock.yaml',
@@ -113,11 +116,17 @@ export class FileSystemProjectScanner {
 
   public async scan(snapshotPath: string): Promise<ProjectFileMetadata[]> {
     const files: ProjectFileMetadata[] = [];
-    await this.walk(snapshotPath, snapshotPath, files);
+    const ignoreMatcher = await loadRootGitIgnoreMatcher(snapshotPath);
+    await this.walk(snapshotPath, snapshotPath, files, ignoreMatcher);
     return files.sort(compareByIndexingPriority);
   }
 
-  private async walk(rootPath: string, currentPath: string, files: ProjectFileMetadata[]): Promise<void> {
+  private async walk(
+    rootPath: string,
+    currentPath: string,
+    files: ProjectFileMetadata[],
+    ignoreMatcher: GitIgnoreMatcher
+  ): Promise<void> {
     const directory = await opendir(currentPath);
     const entries = [];
     for await (const entry of directory) {
@@ -132,9 +141,10 @@ export class FileSystemProjectScanner {
       }
 
       const absolutePath = join(currentPath, entry.name);
+      const relativePath = toPortableRelativePath(rootPath, absolutePath);
       if (entry.isDirectory()) {
-        if (!ignoredDirectoryNames.has(entry.name)) {
-          await this.walk(rootPath, absolutePath, files);
+        if (!ignoredDirectoryNames.has(entry.name) && !ignoreMatcher.ignores(relativePath, true)) {
+          await this.walk(rootPath, absolutePath, files, ignoreMatcher);
         }
         continue;
       }
@@ -144,8 +154,11 @@ export class FileSystemProjectScanner {
       }
 
       const metadata = await stat(absolutePath);
-      const relativePath = toPortableRelativePath(rootPath, absolutePath);
-      if (metadata.size > this.maxFileSizeBytes || shouldIgnoreFile(relativePath)) {
+      if (
+        metadata.size > this.maxFileSizeBytes ||
+        shouldIgnoreFile(relativePath) ||
+        ignoreMatcher.ignores(relativePath, false)
+      ) {
         continue;
       }
 
@@ -157,6 +170,132 @@ export class FileSystemProjectScanner {
       });
     }
   }
+}
+
+type GitIgnoreRule = {
+  pattern: string;
+  negated: boolean;
+  directoryOnly: boolean;
+  anchored: boolean;
+  hasSlash: boolean;
+};
+
+class GitIgnoreMatcher {
+  public constructor(private readonly rules: GitIgnoreRule[]) {}
+
+  public ignores(relativePath: string, isDirectory: boolean): boolean {
+    const normalized = normalizePortablePath(relativePath);
+    let ignored = false;
+
+    for (const rule of this.rules) {
+      if (matchesGitIgnoreRule(rule, normalized, isDirectory)) {
+        ignored = !rule.negated;
+      }
+    }
+
+    return ignored;
+  }
+}
+
+async function loadRootGitIgnoreMatcher(snapshotPath: string): Promise<GitIgnoreMatcher> {
+  try {
+    const contents = await readFile(join(snapshotPath, '.gitignore'), 'utf8');
+    return new GitIgnoreMatcher(parseGitIgnoreRules(contents));
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
+      return new GitIgnoreMatcher([]);
+    }
+
+    throw error;
+  }
+}
+
+function parseGitIgnoreRules(contents: string): GitIgnoreRule[] {
+  return contents
+    .split(/\r?\n/g)
+    .map(parseGitIgnoreRule)
+    .filter((rule): rule is GitIgnoreRule => Boolean(rule));
+}
+
+function parseGitIgnoreRule(rawLine: string): GitIgnoreRule | null {
+  let line = rawLine.trim();
+  if (!line || line.startsWith('#')) {
+    return null;
+  }
+
+  let negated = false;
+  if (line.startsWith('!')) {
+    negated = true;
+    line = line.slice(1).trim();
+  }
+
+  if (!line) {
+    return null;
+  }
+
+  const directoryOnly = line.endsWith('/');
+  line = line.replace(/\/+$/g, '');
+  const anchored = line.startsWith('/');
+  const pattern = anchored ? line.slice(1) : line;
+
+  if (!pattern) {
+    return null;
+  }
+
+  return {
+    pattern: normalizePortablePath(pattern),
+    negated,
+    directoryOnly,
+    anchored,
+    hasSlash: pattern.includes('/')
+  };
+}
+
+function matchesGitIgnoreRule(rule: GitIgnoreRule, relativePath: string, isDirectory: boolean): boolean {
+  if (!rule.hasSlash && !rule.anchored) {
+    return relativePath.split('/').some((segment, index, segments) => {
+      const isLast = index === segments.length - 1;
+      return matchesGlobSegment(rule.pattern, segment) && (!rule.directoryOnly || isDirectory || !isLast);
+    });
+  }
+
+  const regex = new RegExp(
+    rule.directoryOnly ? `^${globToRegexBody(rule.pattern)}(?:/|$)` : `^${globToRegexBody(rule.pattern)}$`
+  );
+  return regex.test(relativePath);
+}
+
+function matchesGlobSegment(pattern: string, segment: string): boolean {
+  return new RegExp(`^${globToRegexBody(pattern)}$`).test(segment);
+}
+
+function globToRegexBody(pattern: string): string {
+  let body = '';
+  for (let index = 0; index < pattern.length; index += 1) {
+    const character = pattern[index];
+    if (character === '*') {
+      if (pattern[index + 1] === '*') {
+        body += '.*';
+        index += 1;
+      } else {
+        body += '[^/]*';
+      }
+      continue;
+    }
+
+    if (character === '?') {
+      body += '[^/]';
+      continue;
+    }
+
+    body += escapeRegexCharacter(character ?? '');
+  }
+
+  return body;
+}
+
+function escapeRegexCharacter(value: string): string {
+  return value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 }
 
 function compareByIndexingPriority(left: ProjectFileMetadata, right: ProjectFileMetadata): number {
@@ -255,6 +394,10 @@ function detectLanguage(fileName: string): string | null {
 
 function toPortableRelativePath(rootPath: string, absolutePath: string): string {
   return relative(rootPath, absolutePath).split(sep).join('/');
+}
+
+function normalizePortablePath(filePath: string): string {
+  return filePath.replaceAll('\\', '/').replace(/^\/+/g, '').replace(/\/+/g, '/');
 }
 
 async function hashFile(filePath: string): Promise<string> {

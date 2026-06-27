@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1280" viewBox="0 0 2200 1280" role="img" aria-labelledby="title desc">
+  <title id="title">Автоматический отчет</title>
+  <desc id="desc">Как отчет создается фоновым заданием, собирает evidence и превращается в готовые документы.</desc>
+  <defs>
+    <marker id="arrow-green" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#0F6B5A"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#B7671E"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#65736F"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-16%" width="120%" height="132%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#0E1B18" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .lane { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 2; }
+      .title { font: 800 34px Arial, sans-serif; fill: #0F241F; }
+      .subtitle { font: 500 20px Arial, sans-serif; fill: #596A66; }
+      .lane-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .lane-note { font: 500 17px Arial, sans-serif; fill: #596A66; }
+      .box { fill: #FFFFFF; stroke: #D5E2DC; stroke-width: 2.6; filter: url(#shadow); }
+      .soft { fill: #EAF7F2; stroke: #A7D9C7; stroke-width: 2.8; filter: url(#shadow); }
+      .queue { fill: #FFF0DB; stroke: #E2A35B; stroke-width: 2.8; filter: url(#shadow); }
+      .store { fill: #E8F1FB; stroke: #AFC6E8; stroke-width: 2.6; filter: url(#shadow); }
+      .vector { fill: #F1ECFF; stroke: #C9BAF3; stroke-width: 2.6; filter: url(#shadow); }
+      .result { fill: #E8F7F2; stroke: #9FD8C4; stroke-width: 2.8; filter: url(#shadow); }
+      .model { fill: #0E1B18; stroke: #0E1B18; stroke-width: 2.6; filter: url(#shadow); }
+      .note { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 2; filter: url(#shadow); }
+      .num { fill: #0F6B5A; }
+      .num-orange { fill: #B7671E; }
+      .num-text { font: 800 18px Arial, sans-serif; fill: #FFFFFF; }
+      .card-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .card-title-small { font: 800 21px Arial, sans-serif; fill: #0F241F; }
+      .card-title-light { font: 800 24px Arial, sans-serif; fill: #FFFFFF; }
+      .card-body { font: 400 18px Arial, sans-serif; fill: #4F615D; }
+      .card-body-light { font: 400 17px Arial, sans-serif; fill: #DCE8E4; }
+      .arrow { fill: none; stroke: #0F6B5A; stroke-width: 4; marker-end: url(#arrow-green); }
+      .queue-arrow { fill: none; stroke: #B7671E; stroke-width: 4; marker-end: url(#arrow-orange); }
+      .data-arrow { fill: none; stroke: #0F6B5A; stroke-width: 3.4; marker-end: url(#arrow-green); }
+      .status-arrow { fill: none; stroke: #65736F; stroke-width: 3; stroke-dasharray: 10 9; marker-end: url(#arrow-gray); }
+      .pill { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 1.6; }
+      .pill-text { font: 800 16px Arial, sans-serif; fill: #0F6B5A; }
+      .pill-orange-text { font: 800 16px Arial, sans-serif; fill: #B7671E; }
+      .pill-gray-text { font: 800 16px Arial, sans-serif; fill: #596A66; }
+      .legend-bg { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 1.8; }
+      .legend { font: 500 19px Arial, sans-serif; fill: #384A46; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="2200" height="1280"/>
+  <text class="title" x="70" y="70" text-anchor="start">Автоматический отчет</text>
+  <text class="subtitle" x="70" y="108" text-anchor="start">Как отчет создается фоновым заданием, собирает evidence и превращается в готовые документы.</text>
+<rect class="lane" x="36" y="145" width="2128" height="345" rx="26"/>
+<text class="lane-title" x="76" y="191" text-anchor="start">Создание задания</text>
+<rect class="soft" x="90" y="260" width="260" height="116" rx="16"/>
+<circle class="num" cx="124" cy="298" r="20"/>
+<text class="num-text" x="124" y="305" text-anchor="middle">1</text>
+<text class="card-title" x="156" y="306" text-anchor="start">Frontend</text>
+<text class="card-body" x="220" y="340" text-anchor="middle">кнопка</text>
+<text class="card-body" x="220" y="366" text-anchor="middle">создать отчет</text>
+<rect class="box" x="430" y="260" width="270" height="116" rx="16"/>
+<circle class="num" cx="464" cy="298" r="20"/>
+<text class="num-text" x="464" y="305" text-anchor="middle">2</text>
+<text class="card-title" x="496" y="306" text-anchor="start">API Gateway</text>
+<text class="card-body" x="565" y="340" text-anchor="middle">POST /report</text>
+<text class="card-body" x="565" y="366" text-anchor="middle">projectId</text>
+<rect class="box" x="780" y="260" width="300" height="116" rx="16"/>
+<circle class="num" cx="814" cy="298" r="20"/>
+<text class="num-text" x="814" y="305" text-anchor="middle">3</text>
+<text class="card-title" x="846" y="306" text-anchor="start">Report Service</text>
+<text class="card-body" x="930" y="340" text-anchor="middle">создает запись</text>
+<text class="card-body" x="930" y="366" text-anchor="middle">и progress</text>
+<rect class="store" x="1190" y="260" width="300" height="116" rx="16"/>
+<circle class="num" cx="1224" cy="298" r="20"/>
+<text class="num-text" x="1224" y="305" text-anchor="middle">4</text>
+<text class="card-title" x="1256" y="306" text-anchor="start">Postgres</text>
+<text class="card-body" x="1340" y="340" text-anchor="middle">reports row</text>
+<text class="card-body" x="1340" y="366" text-anchor="middle">pending status</text>
+<rect class="queue" x="1600" y="260" width="300" height="116" rx="16"/>
+<circle class="num-orange" cx="1634" cy="298" r="20"/>
+<text class="num-text" x="1634" y="305" text-anchor="middle">5</text>
+<text class="card-title" x="1666" y="306" text-anchor="start">Redis/BullMQ</text>
+<text class="card-body" x="1750" y="340" text-anchor="middle">report job</text>
+<text class="card-body" x="1750" y="366" text-anchor="middle">background work</text>
+<path class="arrow" d="M350 318 H430"/>
+<rect class="pill" x="360" y="215" width="100" height="34" rx="10"/>
+<text class="pill-text" x="410" y="238" text-anchor="middle">HTTP</text>
+<path class="arrow" d="M700 318 H780"/>
+<rect class="pill" x="712" y="215" width="128" height="34" rx="10"/>
+<text class="pill-text" x="776" y="238" text-anchor="middle">create</text>
+<path class="arrow" d="M1080 318 H1190"/>
+<rect class="pill" x="1092" y="215" width="120" height="34" rx="10"/>
+<text class="pill-text" x="1152" y="238" text-anchor="middle">status</text>
+<path class="queue-arrow" d="M1490 318 H1600"/>
+<rect class="pill" x="1500" y="215" width="116" height="34" rx="10"/>
+<text class="pill-orange-text" x="1558" y="238" text-anchor="middle">enqueue</text>
+
+<rect class="lane" x="36" y="535" width="2128" height="375" rx="26"/>
+<text class="lane-title" x="76" y="581" text-anchor="start">Выполнение отчета</text>
+<rect class="queue" x="90" y="665" width="280" height="116" rx="16"/>
+<circle class="num-orange" cx="124" cy="703" r="20"/>
+<text class="num-text" x="124" y="710" text-anchor="middle">1</text>
+<text class="card-title" x="156" y="711" text-anchor="start">Report Worker</text>
+<text class="card-body" x="230" y="745" text-anchor="middle">читает job</text>
+<text class="card-body" x="230" y="771" text-anchor="middle">из очереди</text>
+<rect class="box" x="470" y="665" width="300" height="116" rx="16"/>
+<circle class="num" cx="504" cy="703" r="20"/>
+<text class="num-text" x="504" y="710" text-anchor="middle">2</text>
+<text class="card-title" x="536" y="711" text-anchor="start">Retrieval</text>
+<text class="card-body" x="620" y="745" text-anchor="middle">overview</text>
+<text class="card-body" x="620" y="771" text-anchor="middle">architecture, API</text>
+<rect class="result" x="870" y="665" width="320" height="116" rx="16"/>
+<circle class="num" cx="904" cy="703" r="20"/>
+<text class="num-text" x="904" y="710" text-anchor="middle">3</text>
+<text class="card-title" x="936" y="711" text-anchor="start">Evidence set</text>
+<text class="card-body" x="1030" y="745" text-anchor="middle">chunks, file paths</text>
+<text class="card-body" x="1030" y="771" text-anchor="middle">line ranges</text>
+<rect class="box" x="1290" y="665" width="320" height="116" rx="16"/>
+<circle class="num" cx="1324" cy="703" r="20"/>
+<text class="num-text" x="1324" y="710" text-anchor="middle">4</text>
+<text class="card-title" x="1356" y="711" text-anchor="start">Generator</text>
+<text class="card-body" x="1450" y="745" text-anchor="middle">Markdown/PDF</text>
+<text class="card-body" x="1450" y="771" text-anchor="middle">с короткими цитатами</text>
+<rect class="store" x="1710" y="665" width="320" height="116" rx="16"/>
+<circle class="num" cx="1744" cy="703" r="20"/>
+<text class="num-text" x="1744" y="710" text-anchor="middle">5</text>
+<text class="card-title" x="1776" y="711" text-anchor="start">Progress</text>
+<text class="card-body" x="1870" y="745" text-anchor="middle">completed/total</text>
+<text class="card-body" x="1870" y="771" text-anchor="middle">document metadata</text>
+<path class="queue-arrow" d="M370 723 H470"/>
+<rect class="pill" x="388" y="620" width="100" height="34" rx="10"/>
+<text class="pill-orange-text" x="438" y="643" text-anchor="middle">run</text>
+<path class="arrow" d="M770 723 H870"/>
+<rect class="pill" x="790" y="620" width="128" height="34" rx="10"/>
+<text class="pill-text" x="854" y="643" text-anchor="middle">queries</text>
+<path class="arrow" d="M1190 723 H1290"/>
+<rect class="pill" x="1210" y="620" width="122" height="34" rx="10"/>
+<text class="pill-text" x="1271" y="643" text-anchor="middle">evidence</text>
+<path class="arrow" d="M1610 723 H1710"/>
+<rect class="pill" x="1630" y="620" width="116" height="34" rx="10"/>
+<text class="pill-text" x="1688" y="643" text-anchor="middle">update</text>
+
+<rect class="lane" x="36" y="955" width="2128" height="190" rx="26"/>
+<text class="lane-title" x="76" y="1001" text-anchor="start">Готовые артефакты</text>
+<rect class="store" x="90" y="1020" width="390" height="100" rx="16"/>
+
+<text class="card-title" x="285" y="1066" text-anchor="middle">Local Storage</text>
+<text class="card-body" x="285" y="1100" text-anchor="middle">reports/project/reportId/*.pdf</text>
+<rect class="store" x="620" y="1020" width="390" height="100" rx="16"/>
+
+<text class="card-title" x="815" y="1066" text-anchor="middle">Postgres</text>
+<text class="card-body" x="815" y="1100" text-anchor="middle">artifacts, progress, document list</text>
+<rect class="result" x="1150" y="1020" width="430" height="100" rx="16"/>
+
+<text class="card-title" x="1365" y="1066" text-anchor="middle">7 документов</text>
+<text class="card-body" x="1365" y="1100" text-anchor="middle">overview, flow, architecture, data, API, deploy, risks</text>
+<rect class="soft" x="1720" y="1020" width="330" height="100" rx="16"/>
+
+<text class="card-title" x="1885" y="1066" text-anchor="middle">UI</text>
+<text class="card-body" x="1885" y="1100" text-anchor="middle">карточки PDF</text>
+<text class="card-body" x="1885" y="1126" text-anchor="middle">и открытие документа</text>
+<path class="data-arrow" d="M1450 781 V970 H440 V1020"/>
+<rect class="pill" x="430" y="952" width="140" height="34" rx="10"/>
+<text class="pill-text" x="500" y="975" text-anchor="middle">write files</text>
+<path class="data-arrow" d="M1870 781 V970 H815 V1020"/>
+<rect class="pill" x="960" y="952" width="164" height="34" rx="10"/>
+<text class="pill-text" x="1042" y="975" text-anchor="middle">save metadata</text>
+<path class="arrow" d="M1580 1070 H1720"/>
+<rect class="pill" x="1600" y="982" width="130" height="34" rx="10"/>
+<text class="pill-text" x="1665" y="1005" text-anchor="middle">document links</text>
+<rect class="legend-bg" x="76" y="1198" width="2048" height="44" rx="12"/>
+<text class="legend" x="102" y="1227" text-anchor="start">Итог: отчет не блокирует интерфейс: Redis/BullMQ выполняет работу в фоне, Retrieval дает evidence, а UI показывает прогресс и готовые PDF-документы.</text>
+</svg>

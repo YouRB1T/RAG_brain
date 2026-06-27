@@ -1,8 +1,10 @@
 import { Worker, type ConnectionOptions } from 'bullmq';
 import { z } from 'zod';
 import type { ServiceConfig } from '../../shared/config.js';
+import type { ProgressSnapshot } from '../../shared/progress.js';
 import type { GeneratedReport } from './report-generator.js';
 import type { ReportArtifacts, ReportEvidenceItem } from './report-repository.js';
+import type { ReportDocumentMetadata } from './report-documents.js';
 
 export const reportQueueName = 'reports';
 
@@ -13,17 +15,25 @@ type WorkerJobLike = {
 
 export type ReportWorkerStore = {
   markRunning(reportId: string): Promise<void>;
+  updateProgress(input: { reportId: string; progress: ProgressSnapshot }): Promise<void>;
+  updateDocuments(input: { reportId: string; documents: ReportDocumentMetadata[] }): Promise<void>;
   saveCompleted(input: {
     projectId: string;
     reportId: string;
     artifacts: ReportArtifacts;
+    documents: ReportDocumentMetadata[];
     evidence: ReportEvidenceItem[];
   }): Promise<unknown>;
   markFailed(input: { reportId: string; errorMessage: string }): Promise<void>;
 };
 
 export type ReportGenerator = {
-  generate(input: { projectId: string }): Promise<GeneratedReport>;
+  generate(input: {
+    projectId: string;
+    reportId: string;
+    onProgress?: (progress: ProgressSnapshot) => Promise<void>;
+    onDocument?: (documents: ReportDocumentMetadata[]) => Promise<void>;
+  }): Promise<GeneratedReport>;
 };
 
 const reportJobSchema = z.object({
@@ -43,13 +53,28 @@ export function createReportWorkerProcessor(
 
     await store.markRunning(parsed.data.reportId);
     try {
-      const generated = await generator.generate({ projectId: parsed.data.projectId });
-      const { evidence, ...artifacts } = generated;
+      const generated = await generator.generate({
+        projectId: parsed.data.projectId,
+        reportId: parsed.data.reportId,
+        onProgress: async (progress) => {
+          await store.updateProgress({
+            reportId: parsed.data.reportId,
+            progress
+          });
+        },
+        onDocument: async (documents) => {
+          await store.updateDocuments({
+            reportId: parsed.data.reportId,
+            documents
+          });
+        }
+      });
       await store.saveCompleted({
         projectId: parsed.data.projectId,
         reportId: parsed.data.reportId,
-        artifacts,
-        evidence
+        artifacts: generated.artifacts,
+        documents: generated.documents,
+        evidence: generated.evidence
       });
       return generated;
     } catch (error) {

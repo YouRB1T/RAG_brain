@@ -156,7 +156,13 @@ describe('IndexerRepository', () => {
     ]);
     expect(client.queries.some((query) => query.text.includes("status = 'waiting'"))).toBe(true);
     expect(client.queries.some((query) => query.text.includes("status = 'queued'"))).toBe(true);
-    expect(client.queries[0]?.params).toEqual(['project_123']);
+    expect(client.queries[0]?.params?.[0]).toBe('project_123');
+    expect(JSON.parse(client.queries[0]?.params?.[1] as string)).toMatchObject({
+      source: 'backend',
+      stage: 'deep-indexing',
+      currentStep: 'queued',
+      percent: 50
+    });
   });
 
   it('marks deep indexing failures as partial project state', async () => {

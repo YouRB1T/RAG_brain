@@ -21,6 +21,28 @@ class FakeReportStore implements ReportStore {
       evidence: [{ chunkId: 'chunk_1' }]
     };
   }
+
+  public async getReport(projectId: string, reportId: string): Promise<ReportRecord | null> {
+    if (projectId !== 'project_123' || reportId !== 'report_1') {
+      return null;
+    }
+
+    return {
+      ...createReportRecord(projectId, 'completed'),
+      id: reportId,
+      documents: [
+        {
+          key: 'overview',
+          title: 'Project overview',
+          fileName: 'overview.pdf',
+          mimeType: 'application/pdf',
+          storagePath: 'reports/project_123/report_1/overview.pdf',
+          sizeBytes: 20,
+          status: 'completed'
+        }
+      ]
+    };
+  }
 }
 
 class FakeReportQueue implements ReportQueuePublisher {
@@ -50,14 +72,24 @@ describe('createReportServiceApp', () => {
     expect(created.json()).toMatchObject({
       projectId: 'project_123',
       reportId: 'report_1',
-      status: 'queued'
+      status: 'queued',
+      progress: {
+        source: 'backend',
+        stage: 'queued',
+        percent: 8
+      }
     });
     expect(queue.jobs).toEqual([{ projectId: 'project_123', reportId: 'report_1' }]);
     expect(latest.statusCode).toBe(200);
     expect(latest.json()).toMatchObject({
       projectId: 'project_123',
       status: 'completed',
-      artifacts: { overviewMd: '# Overview' }
+      artifacts: { overviewMd: '# Overview' },
+      progress: {
+        source: 'backend',
+        stage: 'completed',
+        percent: 100
+      }
     });
   });
 
@@ -75,6 +107,25 @@ describe('createReportServiceApp', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toMatchObject({ error: 'not_found' });
   });
+
+  it('streams a completed PDF document by report id and file name', async () => {
+    const app = createReportServiceApp({
+      store: new FakeReportStore(),
+      queue: new FakeReportQueue(),
+      documentStorage: {
+        readDocument: async () => Buffer.from('%PDF-1.7 route-test')
+      }
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/internal/v1/projects/project_123/reports/report_1/documents/overview.pdf'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('application/pdf');
+    expect(response.body).toContain('%PDF-1.7');
+  });
 });
 
 function createReportRecord(projectId: string, status: ReportRecord['status']): ReportRecord {
@@ -84,6 +135,13 @@ function createReportRecord(projectId: string, status: ReportRecord['status']): 
     status,
     artifacts: {},
     evidence: [],
+    documents: [],
+    progress: {
+      source: 'backend',
+      stage: status,
+      currentStep: status,
+      percent: status === 'completed' ? 100 : 8
+    },
     errorMessage: null,
     createdAt: new Date('2026-05-31T00:00:00.000Z'),
     updatedAt: new Date('2026-05-31T00:00:00.000Z')

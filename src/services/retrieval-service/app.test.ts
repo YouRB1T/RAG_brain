@@ -3,10 +3,17 @@ import { createRetrievalServiceApp, type RetrievalProjectRepository } from './ap
 import type {
   ChunkDetail,
   LexicalSearchResult,
+  QueryHistoryItem,
   ProjectFilesResult
 } from '../../shared/database/retrieval-repository.js';
 
 class FakeRetrievalRepository implements RetrievalProjectRepository {
+  public readonly savedHistory: Array<{
+    projectId: string;
+    query: string;
+    response: LexicalSearchResult & { answer?: { status?: string } };
+  }> = [];
+
   public async listProjectFiles(projectId: string): Promise<ProjectFilesResult> {
     return {
       projectId,
@@ -62,11 +69,34 @@ class FakeRetrievalRepository implements RetrievalProjectRepository {
       ]
     };
   }
+
+  public async saveQueryHistory(input: {
+    projectId: string;
+    query: string;
+    response: LexicalSearchResult & { answer?: { status?: string } };
+  }): Promise<void> {
+    this.savedHistory.push(input);
+  }
+
+  public async listQueryHistory(projectId: string): Promise<QueryHistoryItem[]> {
+    return this.savedHistory
+      .filter((item) => item.projectId === projectId)
+      .map((item, index) => ({
+        id: `query_${index + 1}`,
+        projectId: item.projectId,
+        query: item.query,
+        mode: item.response.mode,
+        answerStatus: item.response.answer?.status ?? null,
+        response: item.response,
+        createdAt: new Date('2026-06-27T07:00:00.000Z')
+      }));
+  }
 }
 
 describe('createRetrievalServiceApp', () => {
   it('serves files, chunks, and lexical query results', async () => {
-    const app = createRetrievalServiceApp({ repository: new FakeRetrievalRepository() });
+    const repository = new FakeRetrievalRepository();
+    const app = createRetrievalServiceApp({ repository });
 
     const files = await app.inject({
       method: 'GET',
@@ -92,6 +122,59 @@ describe('createRetrievalServiceApp', () => {
       mode: 'lexical',
       results: [{ text: 'matched router' }]
     });
+    expect(repository.savedHistory).toHaveLength(1);
+    expect(repository.savedHistory[0]).toMatchObject({
+      projectId: 'project_123',
+      query: 'router',
+      response: {
+        mode: 'lexical',
+        results: [{ text: 'matched router' }]
+      }
+    });
+  });
+
+  it('serves saved query history for a project', async () => {
+    const repository = new FakeRetrievalRepository();
+    const app = createRetrievalServiceApp({ repository });
+    await app.inject({
+      method: 'POST',
+      url: '/internal/v1/projects/project_123/query',
+      payload: { query: 'router', limit: 3 }
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/internal/v1/projects/project_123/query-history'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      projectId: 'project_123',
+      history: [
+        {
+          id: 'query_1',
+          query: 'router',
+          response: {
+            mode: 'lexical',
+            results: [{ text: 'matched router' }]
+          }
+        }
+      ]
+    });
+  });
+
+  it('does not persist internal queries when history persistence is disabled', async () => {
+    const repository = new FakeRetrievalRepository();
+    const app = createRetrievalServiceApp({ repository });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/internal/v1/projects/project_123/query',
+      payload: { query: 'report internal evidence query', limit: 3, persistHistory: false }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(repository.savedHistory).toHaveLength(0);
   });
 
   it('returns 404 for missing chunks and rejects empty queries', async () => {

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1280" viewBox="0 0 2200 1280" role="img" aria-labelledby="title desc">
+  <title id="title">Гибридный поиск и генерация ответов</title>
+  <desc id="desc">Как вопрос пользователя превращается в evidence, объединяющий лексические совпадения и векторный поиск.</desc>
+  <defs>
+    <marker id="arrow-green" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#0F6B5A"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#B7671E"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="13" markerHeight="13" refX="11" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L12,6 L1,12 Z" fill="#65736F"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-16%" width="120%" height="132%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#0E1B18" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .lane { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 2; }
+      .title { font: 800 34px Arial, sans-serif; fill: #0F241F; }
+      .subtitle { font: 500 20px Arial, sans-serif; fill: #596A66; }
+      .lane-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .lane-note { font: 500 17px Arial, sans-serif; fill: #596A66; }
+      .box { fill: #FFFFFF; stroke: #D5E2DC; stroke-width: 2.6; filter: url(#shadow); }
+      .soft { fill: #EAF7F2; stroke: #A7D9C7; stroke-width: 2.8; filter: url(#shadow); }
+      .queue { fill: #FFF0DB; stroke: #E2A35B; stroke-width: 2.8; filter: url(#shadow); }
+      .store { fill: #E8F1FB; stroke: #AFC6E8; stroke-width: 2.6; filter: url(#shadow); }
+      .vector { fill: #F1ECFF; stroke: #C9BAF3; stroke-width: 2.6; filter: url(#shadow); }
+      .result { fill: #E8F7F2; stroke: #9FD8C4; stroke-width: 2.8; filter: url(#shadow); }
+      .model { fill: #0E1B18; stroke: #0E1B18; stroke-width: 2.6; filter: url(#shadow); }
+      .note { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 2; filter: url(#shadow); }
+      .num { fill: #0F6B5A; }
+      .num-orange { fill: #B7671E; }
+      .num-text { font: 800 18px Arial, sans-serif; fill: #FFFFFF; }
+      .card-title { font: 800 24px Arial, sans-serif; fill: #0F241F; }
+      .card-title-small { font: 800 21px Arial, sans-serif; fill: #0F241F; }
+      .card-title-light { font: 800 24px Arial, sans-serif; fill: #FFFFFF; }
+      .card-body { font: 400 18px Arial, sans-serif; fill: #4F615D; }
+      .card-body-light { font: 400 17px Arial, sans-serif; fill: #DCE8E4; }
+      .arrow { fill: none; stroke: #0F6B5A; stroke-width: 4; marker-end: url(#arrow-green); }
+      .queue-arrow { fill: none; stroke: #B7671E; stroke-width: 4; marker-end: url(#arrow-orange); }
+      .data-arrow { fill: none; stroke: #0F6B5A; stroke-width: 3.4; marker-end: url(#arrow-green); }
+      .status-arrow { fill: none; stroke: #65736F; stroke-width: 3; stroke-dasharray: 10 9; marker-end: url(#arrow-gray); }
+      .pill { fill: #FFFFFF; stroke: #D7E4DE; stroke-width: 1.6; }
+      .pill-text { font: 800 16px Arial, sans-serif; fill: #0F6B5A; }
+      .pill-orange-text { font: 800 16px Arial, sans-serif; fill: #B7671E; }
+      .pill-gray-text { font: 800 16px Arial, sans-serif; fill: #596A66; }
+      .legend-bg { fill: #F7FAF8; stroke: #D7E4DE; stroke-width: 1.8; }
+      .legend { font: 500 19px Arial, sans-serif; fill: #384A46; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="2200" height="1280"/>
+  <text class="title" x="70" y="70" text-anchor="start">Гибридный поиск и генерация ответов</text>
+  <text class="subtitle" x="70" y="108" text-anchor="start">Как вопрос пользователя превращается в evidence, объединяющий лексические совпадения и векторный поиск.</text>
+<rect class="lane" x="36" y="145" width="2128" height="360" rx="26"/>
+<text class="lane-title" x="76" y="191" text-anchor="start">Запрос пользователя</text>
+<rect class="soft" x="90" y="260" width="260" height="116" rx="16"/>
+<circle class="num" cx="124" cy="298" r="20"/>
+<text class="num-text" x="124" y="305" text-anchor="middle">1</text>
+<text class="card-title" x="156" y="306" text-anchor="start">Frontend</text>
+<text class="card-body" x="220" y="340" text-anchor="middle">вопрос по проекту</text>
+<text class="card-body" x="220" y="366" text-anchor="middle">или истории</text>
+<rect class="box" x="430" y="260" width="270" height="116" rx="16"/>
+<circle class="num" cx="464" cy="298" r="20"/>
+<text class="num-text" x="464" y="305" text-anchor="middle">2</text>
+<text class="card-title" x="496" y="306" text-anchor="start">API Gateway</text>
+<text class="card-body" x="565" y="340" text-anchor="middle">POST /query</text>
+<text class="card-body" x="565" y="366" text-anchor="middle">projectId</text>
+<rect class="box" x="780" y="260" width="300" height="116" rx="16"/>
+<circle class="num" cx="814" cy="298" r="20"/>
+<text class="num-text" x="814" y="305" text-anchor="middle">3</text>
+<text class="card-title" x="846" y="306" text-anchor="start">Retrieval</text>
+<text class="card-body" x="930" y="340" text-anchor="middle">нормализация</text>
+<text class="card-body" x="930" y="366" text-anchor="middle">и стратегия поиска</text>
+<rect class="box" x="1190" y="215" width="300" height="96" rx="16"/>
+<circle class="num" cx="1224" cy="253" r="20"/>
+<text class="num-text" x="1224" y="260" text-anchor="middle">4</text>
+<text class="card-title" x="1256" y="261" text-anchor="start">Embedding</text>
+<text class="card-body" x="1340" y="295" text-anchor="middle">query vector</text>
+<text class="card-body" x="1340" y="321" text-anchor="middle">если включено</text>
+<rect class="result" x="1600" y="260" width="420" height="116" rx="16"/>
+
+<text class="card-title" x="1810" y="306" text-anchor="middle">Evidence candidates</text>
+<text class="card-body" x="1810" y="340" text-anchor="middle">результаты двух поисков</text>
+<text class="card-body" x="1810" y="366" text-anchor="middle">готовы к объединению</text>
+<path class="arrow" d="M350 318 H430"/>
+<rect class="pill" x="360" y="215" width="100" height="34" rx="10"/>
+<text class="pill-text" x="410" y="238" text-anchor="middle">HTTP</text>
+<path class="arrow" d="M700 318 H780"/>
+<rect class="pill" x="714" y="215" width="126" height="34" rx="10"/>
+<text class="pill-text" x="777" y="238" text-anchor="middle">request</text>
+<path class="data-arrow" d="M1080 300 H1190"/>
+<rect class="pill" x="1092" y="215" width="116" height="34" rx="10"/>
+<text class="pill-text" x="1150" y="238" text-anchor="middle">embed</text>
+<path class="data-arrow" d="M1490 264 C1545 264, 1545 318, 1600 318"/>
+<rect class="pill" x="1506" y="215" width="142" height="34" rx="10"/>
+<text class="pill-text" x="1577" y="238" text-anchor="middle">query vector</text>
+
+<rect class="lane" x="36" y="555" width="2128" height="360" rx="26"/>
+<text class="lane-title" x="76" y="601" text-anchor="start">Два источника поиска</text>
+<rect class="store" x="250" y="675" width="430" height="130" rx="16"/>
+
+<text class="card-title" x="465" y="721" text-anchor="middle">Postgres lexical</text>
+<text class="card-body" x="465" y="755" text-anchor="middle">chunk text + metadata</text>
+<text class="card-body" x="465" y="781" text-anchor="middle">path, language, line range</text>
+<rect class="vector" x="880" y="675" width="430" height="130" rx="16"/>
+
+<text class="card-title" x="1095" y="721" text-anchor="middle">Qdrant vector</text>
+<text class="card-body" x="1095" y="755" text-anchor="middle">semantic nearest chunks</text>
+<text class="card-body" x="1095" y="781" text-anchor="middle">compact payload filters</text>
+<rect class="box" x="1510" y="675" width="430" height="130" rx="16"/>
+
+<text class="card-title" x="1725" y="721" text-anchor="middle">Merge + rerank</text>
+<text class="card-body" x="1725" y="755" text-anchor="middle">убрать дубли</text>
+<text class="card-body" x="1725" y="781" text-anchor="middle">отсортировать evidence</text>
+<path class="data-arrow" d="M930 376 V625 H465 V675"/>
+<rect class="pill" x="588" y="610" width="160" height="34" rx="10"/>
+<text class="pill-text" x="668" y="633" text-anchor="middle">lexical terms</text>
+<path class="data-arrow" d="M1340 311 V625 H1095 V675"/>
+<rect class="pill" x="1128" y="610" width="154" height="34" rx="10"/>
+<text class="pill-text" x="1205" y="633" text-anchor="middle">vector query</text>
+<path class="arrow" d="M680 740 H880"/>
+<rect class="pill" x="710" y="642" width="138" height="34" rx="10"/>
+<text class="pill-text" x="779" y="665" text-anchor="middle">fallback path</text>
+<path class="arrow" d="M1310 740 H1510"/>
+<rect class="pill" x="1350" y="642" width="126" height="34" rx="10"/>
+<text class="pill-text" x="1413" y="665" text-anchor="middle">matches</text>
+
+<rect class="lane" x="36" y="965" width="2128" height="190" rx="26"/>
+<text class="lane-title" x="76" y="1011" text-anchor="start">Ответ и сохранение истории</text>
+<rect class="result" x="250" y="1030" width="430" height="100" rx="16"/>
+
+<text class="card-title" x="465" y="1076" text-anchor="middle">Evidence</text>
+<text class="card-body" x="465" y="1110" text-anchor="middle">файлы, строки, фрагменты</text>
+<rect class="box" x="880" y="1030" width="430" height="100" rx="16"/>
+
+<text class="card-title" x="1095" y="1076" text-anchor="middle">GLM answer</text>
+<text class="card-body" x="1095" y="1110" text-anchor="middle">краткий ответ + citations</text>
+<rect class="soft" x="1510" y="1030" width="430" height="100" rx="16"/>
+
+<text class="card-title" x="1725" y="1076" text-anchor="middle">UI + history</text>
+<text class="card-body" x="1725" y="1110" text-anchor="middle">ответ, chunks, query history</text>
+<path class="data-arrow" d="M1725 805 V1030"/>
+<rect class="pill" x="1745" y="900" width="124" height="34" rx="10"/>
+<text class="pill-text" x="1807" y="923" text-anchor="middle">evidence</text>
+<path class="arrow" d="M680 1080 H880"/>
+<path class="arrow" d="M1310 1080 H1510"/>
+<rect class="legend-bg" x="76" y="1198" width="2048" height="44" rx="12"/>
+<text class="legend" x="102" y="1227" text-anchor="start">Итог: гибридный поиск объединяет точные совпадения из Postgres и смысловые совпадения из Qdrant, а ответ формируется только с привязкой к найденным фрагментам.</text>
+</svg>

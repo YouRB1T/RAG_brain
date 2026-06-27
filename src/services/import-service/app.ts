@@ -3,6 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import multipart from '@fastify/multipart';
 import { z } from 'zod';
 import { createServiceApp, loadServiceConfig } from '../../shared/index.js';
+import { makeProgressSnapshot } from '../../shared/progress.js';
 import type {
   CreateProjectInput,
   ProjectRecord
@@ -80,7 +81,12 @@ export function createImportServiceApp(options: CreateImportServiceAppOptions): 
       sourceType: project.sourceType,
       sourceRef: project.sourceRef,
       snapshotPath: snapshot.snapshotPath,
-      jobs: plan.jobs
+      jobs: plan.jobs,
+      progress: makeProgressSnapshot({
+        stage: 'quick-indexing',
+        currentStep: 'indexing-planned',
+        percent: 22
+      })
     });
   });
 
@@ -115,7 +121,12 @@ export function createImportServiceApp(options: CreateImportServiceAppOptions): 
       snapshotPath: snapshot.snapshotPath,
       archivePath: snapshot.archivePath,
       fileCount: snapshot.fileCount,
-      jobs: plan.jobs
+      jobs: plan.jobs,
+      progress: makeProgressSnapshot({
+        stage: 'quick-indexing',
+        currentStep: 'indexing-planned',
+        percent: 22
+      })
     });
   });
 

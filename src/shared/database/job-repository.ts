@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { makeProgressSnapshot } from '../progress.js';
 
 export type JobType = 'quick-index' | 'deep-index' | 'report';
 export type JobStatus = 'waiting' | 'queued' | 'running' | 'completed' | 'failed';
@@ -48,13 +49,27 @@ export class JobRepository {
       {
         id: `job_${idPart}_quick`,
         type: 'quick-index' as const,
-        payload: input,
+        payload: {
+          ...input,
+          progress: makeProgressSnapshot({
+            stage: 'quick-indexing',
+            currentStep: 'queued',
+            percent: 22
+          })
+        },
         status: 'queued' as const
       },
       {
         id: `job_${idPart}_deep`,
         type: 'deep-index' as const,
-        payload: input,
+        payload: {
+          ...input,
+          progress: makeProgressSnapshot({
+            stage: 'deep-indexing',
+            currentStep: 'waiting-for-quick-index',
+            percent: 45
+          })
+        },
         status: 'waiting' as const
       }
     ];

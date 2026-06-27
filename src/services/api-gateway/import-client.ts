@@ -1,3 +1,5 @@
+import type { ProgressSnapshot } from '../../shared/progress.js';
+
 export type ImportGitInput = {
   url: string;
 };
@@ -7,6 +9,7 @@ export type ImportGitResult = {
   status: string;
   sourceType: 'git';
   sourceRef: string;
+  progress?: ProgressSnapshot;
 };
 
 export type ImportZipInput = {
@@ -22,6 +25,7 @@ export type ImportZipResult = {
   snapshotPath: string;
   archivePath: string;
   fileCount: number;
+  progress?: ProgressSnapshot;
 };
 
 export type ImportServiceClient = {

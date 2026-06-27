@@ -5,14 +5,19 @@ import type {
   CreateIndexingPlanInput,
   JobRecord
 } from '../../shared/database/job-repository.js';
-import type { ProjectStatusSummary } from '../../shared/database/project-repository.js';
+import type {
+  ProjectSummary,
+  ProjectStatusSummary
+} from '../../shared/database/project-repository.js';
 
 export type IndexingJobRepository = {
   createIndexingPlan(input: CreateIndexingPlanInput): Promise<JobRecord[]>;
 };
 
 export type ProjectStatusRepository = {
+  listProjects(): Promise<ProjectSummary[]>;
   getProjectStatus(projectId: string): Promise<ProjectStatusSummary | null>;
+  renameProject(input: { projectId: string; displayName: string }): Promise<ProjectSummary | null>;
 };
 
 export type QueuePublisher = {
@@ -29,6 +34,10 @@ export type CreateOrchestratorServiceAppOptions = {
 const indexingPlanBodySchema = z.object({
   projectId: z.string().min(1),
   snapshotPath: z.string().min(1)
+});
+const projectParamsSchema = z.object({ projectId: z.string().min(1) });
+const projectRenameBodySchema = z.object({
+  displayName: z.string().trim().max(80)
 });
 
 export function createOrchestratorServiceApp(
@@ -60,8 +69,14 @@ export function createOrchestratorServiceApp(
     });
   });
 
+  app.get('/internal/v1/projects', async () => {
+    return {
+      projects: await options.projectRepository.listProjects()
+    };
+  });
+
   app.get('/internal/v1/projects/:projectId/status', async (request, reply) => {
-    const params = z.object({ projectId: z.string().min(1) }).parse(request.params);
+    const params = projectParamsSchema.parse(request.params);
     const status = await options.projectRepository.getProjectStatus(params.projectId);
 
     if (!status) {
@@ -72,6 +87,31 @@ export function createOrchestratorServiceApp(
     }
 
     return status;
+  });
+
+  app.patch('/internal/v1/projects/:projectId', async (request, reply) => {
+    const params = projectParamsSchema.parse(request.params);
+    const parsed = projectRenameBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: 'invalid_request',
+        message: 'displayName is required'
+      });
+    }
+
+    const project = await options.projectRepository.renameProject({
+      projectId: params.projectId,
+      displayName: parsed.data.displayName
+    });
+
+    if (!project) {
+      return reply.status(404).send({
+        error: 'not_found',
+        projectId: params.projectId
+      });
+    }
+
+    return project;
   });
 
   return app;

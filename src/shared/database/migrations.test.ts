@@ -60,4 +60,23 @@ describe('migrations', () => {
       )
     ).toBe(true);
   });
+
+  it('adds project display names and query history storage', () => {
+    expect(
+      migrations.some(
+        (migration) =>
+          migration.id === '005_project_names_query_history' &&
+          migration.sql.includes('display_name text') &&
+          migration.sql.includes('CREATE TABLE IF NOT EXISTS query_history') &&
+          migration.sql.includes('response jsonb')
+      )
+    ).toBe(true);
+  });
+
+  it('adds report document metadata storage', () => {
+    const migration = migrations.find((item) => item.id === '006_report_documents');
+
+    expect(migration?.sql).toContain('ALTER TABLE reports');
+    expect(migration?.sql).toContain("ADD COLUMN IF NOT EXISTS documents jsonb NOT NULL DEFAULT '[]'::jsonb");
+  });
 });

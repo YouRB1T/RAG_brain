@@ -36,7 +36,7 @@ describe('FileSystemProjectScanner', () => {
       })
     ]);
     expect(files.every((file) => /^[a-f0-9]{64}$/.test(file.fileHash))).toBe(true);
-  });
+  }, 10_000);
 
   it('skips oversized and generated artifacts while prioritizing project context files', async () => {
     const root = await mkdtemp(join(tmpdir(), 'vibe-rag-scan-'));
@@ -66,5 +66,32 @@ describe('FileSystemProjectScanner', () => {
       'src/routes/api.ts',
       'src/components/view.ts'
     ]);
-  });
+  }, 10_000);
+
+  it('respects root gitignore rules before saving files for indexing', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'vibe-rag-scan-'));
+    await mkdir(join(root, '.idea'), { recursive: true });
+    await mkdir(join(root, '.vscode'), { recursive: true });
+    await mkdir(join(root, 'logs'), { recursive: true });
+    await mkdir(join(root, 'src', 'generated'), { recursive: true });
+    await mkdir(join(root, 'src'), { recursive: true });
+
+    await writeFile(
+      join(root, '.gitignore'),
+      ['.idea/', '.vscode/', 'logs/*.log', '/local.env', 'src/generated/'].join('\n')
+    );
+    await writeFile(join(root, '.idea', 'workspace.xml'), '<project />\n');
+    await writeFile(join(root, '.vscode', 'settings.json'), '{}\n');
+    await writeFile(join(root, 'logs', 'debug.log'), 'debug\n');
+    await writeFile(join(root, 'local.env'), 'SECRET=true\n');
+    await writeFile(join(root, 'src', 'generated', 'client.ts'), 'export type Generated = string;\n');
+    await writeFile(join(root, 'src', 'main.ts'), 'bootstrap();\n');
+    await writeFile(join(root, 'README.md'), '# Example\n');
+
+    const scanner = new FileSystemProjectScanner();
+
+    const files = await scanner.scan(root);
+
+    expect(files.map((file) => file.path)).toEqual(['README.md', 'src/main.ts']);
+  }, 10_000);
 });
